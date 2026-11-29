@@ -22,6 +22,8 @@ public partial class MainViewModel : ViewModelBase
     private readonly ApproveStaleTranslationUseCase _approveStaleTranslation;
     private readonly FindMatchingTranslationsUseCase _findMatchingTranslations;
     private readonly ApproveMatchingTranslationsUseCase _approveMatchingTranslations;
+    private readonly FindSourceMatchesUseCase _findSourceMatches;
+    private readonly MarkForRedraftUseCase _markForRedraft;
     private readonly InvalidateTranslationUseCase _invalidateTranslation;
     private readonly RequestTranslationDraftsUseCase _requestTranslationDrafts;
     private readonly GetCatalogStatusSummaryUseCase _getStatusSummary;
@@ -44,6 +46,8 @@ public partial class MainViewModel : ViewModelBase
         ApproveStaleTranslationUseCase approveStaleTranslation,
         FindMatchingTranslationsUseCase findMatchingTranslations,
         ApproveMatchingTranslationsUseCase approveMatchingTranslations,
+        FindSourceMatchesUseCase findSourceMatches,
+        MarkForRedraftUseCase markForRedraft,
         InvalidateTranslationUseCase invalidateTranslation,
         RequestTranslationDraftsUseCase requestTranslationDrafts,
         GetCatalogStatusSummaryUseCase getStatusSummary,
@@ -62,6 +66,8 @@ public partial class MainViewModel : ViewModelBase
         _approveStaleTranslation = approveStaleTranslation;
         _findMatchingTranslations = findMatchingTranslations;
         _approveMatchingTranslations = approveMatchingTranslations;
+        _findSourceMatches = findSourceMatches;
+        _markForRedraft = markForRedraft;
         _invalidateTranslation = invalidateTranslation;
         _requestTranslationDrafts = requestTranslationDrafts;
         _getStatusSummary = getStatusSummary;

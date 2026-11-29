@@ -95,7 +95,7 @@ public sealed class WindowBindingTests
             .Single(button => button.Content as string == "Approve");
         Assert.That(approve.IsEnabled, Is.True);
 
-        window.Press(PhysicalKey.F9);
+        window.Press(PhysicalKey.F8);
 
         Assert.That(approve.IsEnabled, Is.False);
     }

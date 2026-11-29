@@ -280,6 +280,17 @@ public sealed class AvaloniaUiDialogs : IUiDialogs
         return accepted ? checklist.SelectedIds : null;
     }
 
+    public async Task ShowFindInSourceAsync(FindInSourceViewModel search)
+    {
+        var owner = RequireOwner();
+        var window = new FindInSourceWindow
+        {
+            DataContext = search
+        };
+
+        await window.ShowDialog(owner).ConfigureAwait(true);
+    }
+
     public async Task ShowMessageAsync(string title, string message)
     {
         var owner = RequireOwner();

@@ -36,6 +36,7 @@ Application coordinates use cases and defines the ports they require:
 - Run validation.
 - Approve or invalidate translations, including translations of repeated sources.
 - List catalog entries that a source file no longer contains.
+- Search source text and mark matching translations Stale.
 - Import and export catalogs (compact locale JSON, source strings JSON import, and Unity CSV).
 - Produce coverage and validation summaries.
 - Persist project-folder bindings for host handoff.
@@ -134,6 +135,12 @@ Approving a translation offers the repeating entries whose translation for that 
 ## Entry removal
 
 An entry leaves the catalog only through an explicit user action. Comparison with a source file lists the entries whose keys the file omits, and the user chooses which of them to remove, together with their translations. The file is taken to hold every key of the catalog. Importing source strings never removes entries.
+
+## Source search
+
+Source search matches a literal term in entry source text, ignoring case. A whole-word search rejects hits that continue into a letter, digit, or underscore. Every required locale of a matching entry is listed with its status and translation.
+
+Chosen Draft and Approved translations are marked Stale together and keep their text. A glossary line given with the action is appended to the catalog glossary unless it is already present, so later drafts receive it.
 
 ## Message syntax
 

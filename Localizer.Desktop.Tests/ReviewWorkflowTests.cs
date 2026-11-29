@@ -39,7 +39,7 @@ public sealed class ReviewWorkflowTests
 
         for (var index = 0; index < 3; index++)
         {
-            window.Press(PhysicalKey.F9);
+            window.Press(PhysicalKey.F8);
             window.Press(PhysicalKey.F6);
         }
 
@@ -53,7 +53,7 @@ public sealed class ReviewWorkflowTests
         using var window = ReviewWindowHarness.Open(CreateCatalog(["es", "fr"], ("a", "es"), ("a", "fr")));
         Assert.That(window.ReviewTarget, Is.EqualTo("es"));
 
-        window.Press(PhysicalKey.F9);
+        window.Press(PhysicalKey.F8);
         Assert.That(window.Translation("es").IsApproved, Is.True);
         Assert.That(window.Translation("fr").IsDraft, Is.True);
 
@@ -66,8 +66,8 @@ public sealed class ReviewWorkflowTests
     {
         using var window = ReviewWindowHarness.Open(CreateCatalog(["es", "fr"], ("a", "es"), ("a", "fr")));
 
-        window.Press(PhysicalKey.F9);
-        window.Press(PhysicalKey.F9);
+        window.Press(PhysicalKey.F8);
+        window.Press(PhysicalKey.F8);
 
         Assert.That(window.Translation("fr").IsDraft, Is.True);
     }
@@ -78,7 +78,7 @@ public sealed class ReviewWorkflowTests
         using var window = ReviewWindowHarness.Open(CreateCatalog(["es", "fr"], ("a", "es"), ("a", "fr")));
 
         window.ClickTranslationText("fr");
-        window.Press(PhysicalKey.F9);
+        window.Press(PhysicalKey.F8);
 
         Assert.Multiple(() =>
         {
@@ -103,7 +103,7 @@ public sealed class ReviewWorkflowTests
     {
         using var window = ReviewWindowHarness.Open(CreateCatalog(["es"], ("a", "es"), ("b", "es")));
 
-        window.Press(PhysicalKey.F9);
+        window.Press(PhysicalKey.F8);
         window.Press(PhysicalKey.ArrowDown);
 
         Assert.That(window.SelectedKey, Is.EqualTo("b"));
@@ -119,9 +119,9 @@ public sealed class ReviewWorkflowTests
             ("b", "es"),
             ("b", "fr")));
 
-        window.Press(PhysicalKey.F9);
+        window.Press(PhysicalKey.F8);
         window.Press(PhysicalKey.F6);
-        window.Press(PhysicalKey.F9);
+        window.Press(PhysicalKey.F8);
         window.Press(PhysicalKey.ArrowDown);
 
         Assert.That(window.SelectedKey, Is.EqualTo("b"));
@@ -134,7 +134,7 @@ public sealed class ReviewWorkflowTests
         window.Press(PhysicalKey.F6);
         Assert.That(window.SelectedKey, Is.EqualTo("b"));
 
-        window.Press(PhysicalKey.F9);
+        window.Press(PhysicalKey.F8);
         window.Press(PhysicalKey.ArrowDown);
 
         Assert.That(window.SelectedKey, Is.EqualTo("c"));
@@ -162,7 +162,7 @@ public sealed class ReviewWorkflowTests
         AddDraft(catalog, "b", "es", "Start", "Empezar");
         using var window = ReviewWindowHarness.Open(catalog);
 
-        window.Press(PhysicalKey.F9);
+        window.Press(PhysicalKey.F8);
         Assert.That(window.Messages.Single(), Does.StartWith("Approve failed"));
         Assert.That(window.Translation("es").IsDraft, Is.True);
 
@@ -200,7 +200,7 @@ public sealed class ReviewWorkflowTests
         var edited = window.Translation("es").Text;
         Assert.That(window.Translation("es").CanApprove, Is.True);
 
-        window.Press(PhysicalKey.F9);
+        window.Press(PhysicalKey.F8);
 
         Assert.That(window.Translation("es").IsApproved, Is.True);
         Assert.That(window.Translation("es").Text, Is.EqualTo(edited));
@@ -217,11 +217,11 @@ public sealed class ReviewWorkflowTests
         Assert.That(window.SelectedKey, Is.EqualTo("b"));
         Assert.That(window.ReviewTarget, Is.EqualTo("es"));
 
-        window.Press(PhysicalKey.F9);
+        window.Press(PhysicalKey.F8);
         Assert.That(window.Translation("es").IsStale, Is.True);
         Assert.That(window.ViewModel.StatusText, Does.Contain("again"));
 
-        window.Press(PhysicalKey.F9);
+        window.Press(PhysicalKey.F8);
         Assert.That(window.Translation("es").IsApproved, Is.True);
         Assert.That(window.Translation("es").Text, Is.EqualTo("Text b es"));
     }
@@ -233,11 +233,11 @@ public sealed class ReviewWorkflowTests
         MakeStale(catalog, "a");
         using var window = ReviewWindowHarness.Open(catalog);
 
-        window.Press(PhysicalKey.F9);
+        window.Press(PhysicalKey.F8);
         window.Press(PhysicalKey.F6);
         window.Press(PhysicalKey.F6);
         Assert.That(window.SelectedKey, Is.EqualTo("a"));
-        window.Press(PhysicalKey.F9);
+        window.Press(PhysicalKey.F8);
 
         Assert.That(window.Translation("es").IsStale, Is.True);
     }
@@ -265,7 +265,7 @@ public sealed class ReviewWorkflowTests
         window.Press(PhysicalKey.F6);
         window.Press(PhysicalKey.F7);
         window.Type("!");
-        window.Press(PhysicalKey.F9);
+        window.Press(PhysicalKey.F8);
 
         Assert.That(window.Translation("es").IsApproved, Is.True);
         Assert.That(window.Translation("es").Text, Is.EqualTo("Text b es!"));

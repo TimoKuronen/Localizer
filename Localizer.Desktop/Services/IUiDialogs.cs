@@ -42,6 +42,11 @@ public interface IUiDialogs
     /// </summary>
     Task<IReadOnlyList<string>?> PromptChecklistAsync(ChecklistViewModel checklist);
 
+    /// <summary>
+    /// Completes when the search closes; the view model then holds the chosen action.
+    /// </summary>
+    Task ShowFindInSourceAsync(FindInSourceViewModel search);
+
     Task ShowMessageAsync(string title, string message);
 
     Task ShowReportAsync(string title, string report);

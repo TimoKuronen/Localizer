@@ -68,6 +68,20 @@ internal sealed class RecordingDialogs : IUiDialogs
 
     public List<ChecklistViewModel> Checklists { get; } = [];
 
+    /// <summary>
+    /// Acts on an opened search; unset means the user closes it.
+    /// </summary>
+    public Action<FindInSourceViewModel>? FindAction { get; set; }
+
+    public List<FindInSourceViewModel> Searches { get; } = [];
+
+    public Task ShowFindInSourceAsync(FindInSourceViewModel search)
+    {
+        Searches.Add(search);
+        FindAction?.Invoke(search);
+        return Task.CompletedTask;
+    }
+
     public Task<string?> PickComparisonSourcePathAsync(CancellationToken cancellationToken = default)
     {
         ComparisonPickCount++;
