@@ -15,10 +15,11 @@
     <KeyBinding Gesture="Ctrl+O" Command="{Binding OpenCatalogCommand}" />
     <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveCatalogCommand}" />
     <KeyBinding Gesture="Ctrl+Shift+S" Command="{Binding SaveCatalogAsCommand}" />
+    <KeyBinding Gesture="Ctrl+F" Command="{Binding FindInSourceCommand}" />
     <KeyBinding Gesture="F6" Command="{Binding NextReviewItemCommand}" />
     <KeyBinding Gesture="Shift+F6" Command="{Binding PreviousReviewItemCommand}" />
     <KeyBinding Gesture="F7" Command="{Binding EditTranslationCommand}" />
-    <KeyBinding Gesture="F9" Command="{Binding ApproveReviewTargetCommand}" />
+    <KeyBinding Gesture="F8" Command="{Binding ApproveReviewTargetCommand}" />
   </Window.KeyBindings>
 
   <Window.Styles>
@@ -62,6 +63,8 @@
         <MenuItem Header="_Add Entry..." Command="{Binding AddEntryCommand}" IsEnabled="{Binding CanRunCatalogCommands}" />
         <MenuItem Header="_Remove Entry" Command="{Binding RemoveEntryCommand}" IsEnabled="{Binding CanEditSelectedEntry}" />
         <Separator />
+        <MenuItem Header="_Find in Source..." Command="{Binding FindInSourceCommand}" IsEnabled="{Binding CanRunCatalogCommands}" InputGesture="Ctrl+F" />
+        <Separator />
         <MenuItem Header="Remove Entries _Not in Source..."
                   Command="{Binding RemoveEntriesNotInSourceCommand}"
                   IsEnabled="{Binding CanRunCatalogCommands}"
@@ -75,7 +78,7 @@
         <MenuItem Header="_Next to Review" Command="{Binding NextReviewItemCommand}" IsEnabled="{Binding CanRunCatalogCommands}" InputGesture="F6" />
         <MenuItem Header="_Previous to Review" Command="{Binding PreviousReviewItemCommand}" IsEnabled="{Binding CanRunCatalogCommands}" InputGesture="Shift+F6" />
         <MenuItem Header="_Edit Translation" Command="{Binding EditTranslationCommand}" IsEnabled="{Binding CanRunCatalogCommands}" InputGesture="F7" />
-        <MenuItem Header="A_pprove Highlighted" Command="{Binding ApproveReviewTargetCommand}" IsEnabled="{Binding CanRunCatalogCommands}" InputGesture="F9" />
+        <MenuItem Header="A_pprove Highlighted" Command="{Binding ApproveReviewTargetCommand}" IsEnabled="{Binding CanRunCatalogCommands}" InputGesture="F8" />
         <Separator />
         <MenuItem Header="Re-run _Checks"
                   Command="{Binding ValidateCatalogCommand}"

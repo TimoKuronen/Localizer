@@ -16,7 +16,7 @@ public sealed class MatchingApprovalTests
         window.Dialogs.ChecklistAnswer = checklist => checklist.SelectedIds;
         Assert.That(window.ViewModel.Entries.Select(entry => entry.SameSource), Is.EqualTo(new[] { "x2", "x2", "" }));
 
-        window.Press(PhysicalKey.F9);
+        window.Press(PhysicalKey.F8);
 
         Assert.That(window.Dialogs.Checklists.Single().Items.Single().Id, Is.EqualTo("b"));
         Assert.That(window.ViewModel.SummaryText, Does.Contain("Approved 2"));
@@ -28,7 +28,7 @@ public sealed class MatchingApprovalTests
     {
         using var window = ReviewWindowHarness.Open(CreateCatalog());
 
-        window.Press(PhysicalKey.F9);
+        window.Press(PhysicalKey.F8);
 
         Assert.That(window.ViewModel.SummaryText, Does.Contain("Approved 1"));
     }

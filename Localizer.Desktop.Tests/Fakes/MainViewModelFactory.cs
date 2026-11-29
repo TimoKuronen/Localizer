@@ -46,6 +46,8 @@ internal static class MainViewModelFactory
             new ApproveStaleTranslationUseCase(),
             new FindMatchingTranslationsUseCase(),
             new ApproveMatchingTranslationsUseCase(),
+            new FindSourceMatchesUseCase(),
+            new MarkForRedraftUseCase(new InvalidateTranslationUseCase()),
             new InvalidateTranslationUseCase(),
             new RequestTranslationDraftsUseCase(
                 draftProvider,

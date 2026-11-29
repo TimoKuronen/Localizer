@@ -124,7 +124,7 @@ public partial class MainViewModel
             SelectReviewTarget(row.Locale);
             _staleConfirmation = row;
             StatusText =
-                $"Source of '{key}' changed since the {row.Locale} text was written. Press F9 or Approve again to keep it.";
+                $"Source of '{key}' changed since the {row.Locale} text was written. Press F8 or Approve again to keep it.";
             return;
         }
 

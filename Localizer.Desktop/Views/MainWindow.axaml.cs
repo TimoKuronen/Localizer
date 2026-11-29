@@ -50,6 +50,7 @@ public partial class MainWindow : Window
         {
             _viewModel.ReviewFocusRequested -= OnReviewFocusRequested;
             _viewModel.TranslationEditRequested -= OnTranslationEditRequested;
+            _viewModel.TranslationOpenRequested -= OnTranslationOpenRequested;
             _viewModel.PropertyChanging -= OnViewModelPropertyChanging;
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
         }
@@ -59,6 +60,7 @@ public partial class MainWindow : Window
         {
             _viewModel.ReviewFocusRequested += OnReviewFocusRequested;
             _viewModel.TranslationEditRequested += OnTranslationEditRequested;
+            _viewModel.TranslationOpenRequested += OnTranslationOpenRequested;
             _viewModel.PropertyChanging += OnViewModelPropertyChanging;
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
         }
@@ -95,7 +97,7 @@ public partial class MainWindow : Window
         _focusBeforeBusy = null;
     }
 
-    // Keeps F9 on the locale being edited rather than the one highlighted earlier.
+    // Keeps F8 on the locale being edited rather than the one highlighted earlier.
     private void OnTranslationTextGotFocus(object? sender, RoutedEventArgs e)
     {
         if (sender is Control { DataContext: TranslationEditViewModel translation })
@@ -107,11 +109,31 @@ public partial class MainWindow : Window
     private void OnTranslationEditRequested(object? sender, EventArgs e)
     {
         var editing = (FocusManager?.GetFocusedElement() as TextBox)?.DataContext as TranslationEditViewModel;
-        if (_viewModel?.FindEditTarget(editing) is not { } target)
+        if (_viewModel?.FindEditTarget(editing) is { } target)
         {
-            return;
+            FocusTranslation(target);
         }
+    }
 
+    // Posted so the rows of a newly selected entry exist before one is focused.
+    private void OnTranslationOpenRequested(object? sender, EventArgs e) =>
+        Dispatcher.UIThread.Post(
+            () =>
+            {
+                if (_viewModel?.SelectedEntry is { } entry)
+                {
+                    EntriesGrid.ScrollIntoView(entry, null);
+                }
+
+                if (_viewModel?.FindEditTarget(editing: null) is { } target)
+                {
+                    FocusTranslation(target);
+                }
+            },
+            DispatcherPriority.Loaded);
+
+    private void FocusTranslation(TranslationEditViewModel target)
+    {
         var box = TranslationsList.ContainerFromItem(target)?
             .GetVisualDescendants()
             .OfType<TextBox>()

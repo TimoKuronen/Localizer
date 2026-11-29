@@ -67,6 +67,8 @@ public static class AppComposition
             new ApproveStaleTranslationUseCase(),
             new FindMatchingTranslationsUseCase(),
             new ApproveMatchingTranslationsUseCase(),
+            new FindSourceMatchesUseCase(),
+            new MarkForRedraftUseCase(new InvalidateTranslationUseCase()),
             new InvalidateTranslationUseCase(),
             new RequestTranslationDraftsUseCase(draftProvider, clock, getWorkQueue, setTranslationDraft),
             new GetCatalogStatusSummaryUseCase(),
