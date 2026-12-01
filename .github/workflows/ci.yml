@@ -7,6 +7,21 @@ on:
     branches: [main, master]
 
 jobs:
+  version:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check version
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_BRANCH: ${{ github.head_ref }}
+        run: bash scripts/check-version.sh "$BASE_SHA" "$HEAD_BRANCH"
+
   build:
     runs-on: ubuntu-latest
 

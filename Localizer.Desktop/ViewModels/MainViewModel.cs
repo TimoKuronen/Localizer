@@ -85,7 +85,7 @@ public partial class MainViewModel : ViewModelBase
     public partial EntryRowViewModel? SelectedEntry { get; set; }
 
     [ObservableProperty]
-    public partial string WindowTitle { get; set; } = "Localizer";
+    public partial string WindowTitle { get; set; } = AppVersion.ProductName;
 
     [ObservableProperty]
     public partial string StatusText { get; set; } = "No catalog open.";
@@ -367,11 +367,12 @@ public partial class MainViewModel : ViewModelBase
     {
         if (_session.Catalog is null)
         {
-            WindowTitle = "Localizer";
+            WindowTitle = AppVersion.ProductName;
             return;
         }
 
         var name = _session.Path ?? $"{_session.Catalog.CatalogId.Value} (unsaved)";
-        WindowTitle = HasUnsavedChanges ? $"Localizer - {name}*" : $"Localizer - {name}";
+        var title = $"{AppVersion.ProductName} - {name}";
+        WindowTitle = HasUnsavedChanges ? $"{title}*" : title;
     }
 }

@@ -206,6 +206,10 @@ Source-side input from consumers without an engine format is a source strings JS
 
 Consumers depend on the generated production contracts, not the authoritative catalog schema.
 
+## Versioning
+
+The application version is `major.minor.patch`, declared once in `Directory.Build.props` and shown in the window title. A major version marks a breaking change, a minor version new behavior, and a patch version a correction. A pull request that changes the product raises the version by one step, which continuous integration verifies against the branch type: `feature/` takes a minor or major step and `fix/` a patch step. Documentation, test, workflow, and script changes leave the version unchanged. The application version is independent of the catalog and file format `schemaVersion`.
+
 ## Compatibility strategy
 
 The utility and its consumers may use different runtimes and programming languages. Compatibility is provided by documented UTF-8 file contracts, not shared binaries.
