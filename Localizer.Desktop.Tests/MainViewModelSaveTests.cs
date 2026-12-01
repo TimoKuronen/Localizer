@@ -16,7 +16,7 @@ public sealed class MainViewModelSaveTests
             Assert.That(fixture.ViewModel.IsDirty, Is.False);
             Assert.That(fixture.ViewModel.CanSave, Is.False);
             Assert.That(fixture.ViewModel.CanSaveAs, Is.True);
-            Assert.That(fixture.ViewModel.WindowTitle, Is.EqualTo($"Localizer - {MainViewModelFixture.CatalogPath}"));
+            Assert.That(fixture.ViewModel.WindowTitle, Is.EqualTo($"Localizer {AppVersion.Current} - {MainViewModelFixture.CatalogPath}"));
         });
     }
 
@@ -96,7 +96,7 @@ public sealed class MainViewModelSaveTests
         Assert.Multiple(() =>
         {
             Assert.That(fixture.Store.SavedPaths, Is.EqualTo(new[] { "memory/new.json" }));
-            Assert.That(fixture.ViewModel.WindowTitle, Is.EqualTo("Localizer - memory/new.json"));
+            Assert.That(fixture.ViewModel.WindowTitle, Is.EqualTo($"Localizer {AppVersion.Current} - memory/new.json"));
         });
     }
 
