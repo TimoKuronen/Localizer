@@ -1,6 +1,7 @@
 using Localizer.Application.Import;
 using Localizer.Application.Persistence;
 using Localizer.Core.Catalogs;
+using Localizer.Core.Errors;
 
 namespace Localizer.Application.UseCases;
 
@@ -51,19 +52,26 @@ public sealed class ImportStringTableCsvUseCase
         }
         catch (CatalogPersistenceException exception)
         {
-            return new ImportStringTableCsvOutcome
-            {
-                Succeeded = false,
-                MergeOutcome = new MergeStringTableCsvImportOutcome
-                {
-                    Succeeded = false,
-                    AddedCount = 0,
-                    UpdatedCount = 0,
-                    UnchangedCount = 0
-                },
-                ErrorCode = exception.Code,
-                ErrorMessage = exception.Message
-            };
+            return Failure(exception.Code, exception.Message);
+        }
+        catch (DomainValidationException exception)
+        {
+            return Failure(exception.Code, exception.Message);
         }
     }
+
+    private static ImportStringTableCsvOutcome Failure(string code, string message) =>
+        new()
+        {
+            Succeeded = false,
+            MergeOutcome = new MergeStringTableCsvImportOutcome
+            {
+                Succeeded = false,
+                AddedCount = 0,
+                UpdatedCount = 0,
+                UnchangedCount = 0
+            },
+            ErrorCode = code,
+            ErrorMessage = message
+        };
 }

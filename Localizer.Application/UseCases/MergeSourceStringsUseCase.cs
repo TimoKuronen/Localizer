@@ -51,10 +51,8 @@ public sealed class MergeSourceStringsUseCase
                 $"Source file locale '{document.SourceLocale}' does not match catalog source locale '{catalog.SourceLocale.Value}'.");
         }
 
-        var added = 0;
-        var updated = 0;
+        var merge = new CatalogMerge(catalog);
         var unchanged = 0;
-        var undo = new List<Action>();
 
         try
         {
@@ -64,9 +62,7 @@ public sealed class MergeSourceStringsUseCase
 
                 if (!catalog.Entries.TryGetValue(key, out var existing))
                 {
-                    catalog.AddEntry(CreateEntry(key, row));
-                    undo.Add(() => catalog.RemoveEntry(key));
-                    added++;
+                    merge.Add(CreateEntry(key, row));
                     continue;
                 }
 
@@ -77,26 +73,20 @@ public sealed class MergeSourceStringsUseCase
                     continue;
                 }
 
-                catalog.ReplaceEntry(merged);
-                undo.Add(() => catalog.ReplaceEntry(existing));
-                updated++;
+                merge.Replace(existing, merged);
             }
         }
         catch (DomainValidationException)
         {
-            for (var index = undo.Count - 1; index >= 0; index--)
-            {
-                undo[index]();
-            }
-
+            merge.RollBack();
             throw;
         }
 
         return new SourceStringsImportOutcome
         {
             Succeeded = true,
-            AddedCount = added,
-            UpdatedCount = updated,
+            AddedCount = merge.AddedCount,
+            UpdatedCount = merge.UpdatedCount,
             UnchangedCount = unchanged
         };
     }

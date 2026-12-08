@@ -1,4 +1,5 @@
 using System.Text;
+using Localizer.Application.Persistence;
 using Localizer.Infrastructure.Persistence.Json;
 
 namespace Localizer.Infrastructure.Tests.Persistence;
@@ -54,7 +55,30 @@ public sealed class JsonDraftModelPreferenceStoreTests
 
         Assert.That(
             async () => await new JsonDraftModelPreferenceStore(path).GetAsync(),
-            Throws.TypeOf<InvalidDataException>());
+            Throws.TypeOf<SettingsStoreException>());
+    }
+
+    [Test]
+    public async Task DamagedFile_IsReportedAndReplacedByTheNextSave()
+    {
+        var path = CreateTempSettingsPath();
+        await File.WriteAllTextAsync(path, "{ broken");
+        var store = new JsonDraftModelPreferenceStore(path);
+
+        var error = Assert.ThrowsAsync<SettingsStoreException>(() => store.GetAsync());
+        await store.SaveAsync("mistral:latest");
+
+        Assert.That(error!.Message, Does.Contain(path));
+        Assert.That(await store.GetAsync(), Is.EqualTo("mistral:latest"));
+    }
+
+    [Test]
+    public void SaveAsync_ReportsAnUnwritableFile()
+    {
+        var path = CreateTempSettingsPath();
+        Directory.CreateDirectory(path + ".tmp");
+
+        Assert.ThrowsAsync<SettingsStoreException>(() => new JsonDraftModelPreferenceStore(path).SaveAsync("model"));
     }
 
     private static string CreateTempSettingsPath()

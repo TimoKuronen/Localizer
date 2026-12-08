@@ -206,6 +206,10 @@ Source-side input from consumers without an engine format is a source strings JS
 
 Consumers depend on the generated production contracts, not the authoritative catalog schema.
 
+Input files are untrusted. Readers reject damaged documents with a structured error instead of repairing them, and an import either applies completely or leaves the catalog unchanged.
+
+Project-folder bindings and the draft model preference are host settings, stored apart from the catalog. A settings file that cannot be read is reported and never prevents a catalog from opening. A damaged project-folder file is not overwritten, because it holds the bindings of every catalog.
+
 ## Versioning
 
 The application version is `major.minor.patch`, declared once in `Directory.Build.props` and shown in the window title. A major version marks a breaking change, a minor version new behavior, and a patch version a correction. A pull request that changes the product raises the version by one step, which continuous integration verifies against the branch type: `feature/` takes a minor or major step and `fix/` a patch step. Documentation, test, workflow, and script changes leave the version unchanged. The application version is independent of the catalog and file format `schemaVersion`.

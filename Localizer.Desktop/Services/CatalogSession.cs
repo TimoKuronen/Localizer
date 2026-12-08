@@ -121,6 +121,8 @@ public sealed class CatalogSession
 
     public async Task<ProjectFolderBinding?> LoadProjectFolderBindingAsync(string catalogId)
     {
+        // A failed read must not leave the previous catalog's folder bound.
+        ProjectFolderBinding = null;
         ProjectFolderBinding = await _projectFolderSettings.GetAsync(catalogId).ConfigureAwait(true);
         return ProjectFolderBinding;
     }

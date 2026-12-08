@@ -2,6 +2,11 @@ using Localizer.Core.Errors;
 
 namespace Localizer.Core.Identity;
 
+/// <summary>
+/// A language tag in canonical casing. A tag is a language subtag of 2 to 8 ASCII letters, or the
+/// private use marker x with at least one subtag, followed by subtags of 1 to 8 ASCII letters or digits.
+/// Subtags are not checked against the IANA registry. The value is safe to use as a file name stem.
+/// </summary>
 public sealed record Locale
 {
     private Locale(string value)
@@ -26,36 +31,39 @@ public sealed record Locale
         locale = null;
         error = null;
 
-        if (string.IsNullOrWhiteSpace(value))
+        var subtags = (value ?? string.Empty)
+            .Trim()
+            .Replace('_', '-')
+            .Split('-', StringSplitOptions.RemoveEmptyEntries);
+        if (!IsWellFormed(subtags))
         {
             error = new DomainValidationException(
                 "locale.invalid",
-                "Locale identifiers must be non-empty BCP 47 tags.");
+                $"'{value}' is not a valid locale. Use a BCP 47 tag such as 'en', 'pt-BR' or 'zh-Hant'.");
             return false;
         }
 
-        var normalized = Normalize(value);
-        if (string.IsNullOrEmpty(normalized))
-        {
-            error = new DomainValidationException(
-                "locale.invalid",
-                "Locale identifiers must be non-empty BCP 47 tags.");
-            return false;
-        }
-
-        locale = new Locale(normalized);
+        locale = new Locale(Normalize(subtags));
         return true;
     }
 
-    internal static string Normalize(string value)
+    private static bool IsWellFormed(string[] subtags)
     {
-        var trimmed = value.Trim().Replace('_', '-');
-        var parts = trimmed.Split('-', StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length == 0)
+        if (subtags.Length == 0)
         {
-            return string.Empty;
+            return false;
         }
 
+        var language = subtags[0];
+        var hasLanguage = language.Length is >= 2 and <= 8 && language.All(char.IsAsciiLetter);
+        var isPrivateUse = language is "x" or "X" && subtags.Length > 1;
+
+        return (hasLanguage || isPrivateUse)
+            && subtags.Skip(1).All(subtag => subtag.Length <= 8 && subtag.All(char.IsAsciiLetterOrDigit));
+    }
+
+    private static string Normalize(string[] parts)
+    {
         parts[0] = parts[0].ToLowerInvariant();
 
         for (var index = 1; index < parts.Length; index++)

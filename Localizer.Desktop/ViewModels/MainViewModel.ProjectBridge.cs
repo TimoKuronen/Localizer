@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.Input;
+using Localizer.Application.Persistence;
 using Localizer.Application.Project;
 using Localizer.Application.UseCases;
 
@@ -30,7 +31,16 @@ public partial class MainViewModel
 
         binding = binding with { CatalogId = _session.Catalog.CatalogId.Value };
 
-        await _session.SaveProjectFolderBindingAsync(binding, cancellationToken).ConfigureAwait(true);
+        try
+        {
+            await _session.SaveProjectFolderBindingAsync(binding, cancellationToken).ConfigureAwait(true);
+        }
+        catch (SettingsStoreException exception)
+        {
+            await _dialogs.ShowMessageAsync("Set project folder failed", exception.Message).ConfigureAwait(true);
+            return;
+        }
+
         ApplyProjectFolderBinding(binding);
         StatusText = $"Project folder set to {folder}.";
     }
@@ -144,10 +154,26 @@ public partial class MainViewModel
         }, cancellationToken).ConfigureAwait(true);
     }
 
+    // The catalog is usable without its project folder, so unreadable settings are reported and
+    // the catalog stays open with no folder bound.
     private async Task LoadProjectFolderBindingAsync(string catalogId)
     {
-        var binding = await _session.LoadProjectFolderBindingAsync(catalogId).ConfigureAwait(true);
+        ProjectFolderBinding? binding = null;
+        string? failure = null;
+        try
+        {
+            binding = await _session.LoadProjectFolderBindingAsync(catalogId).ConfigureAwait(true);
+        }
+        catch (SettingsStoreException exception)
+        {
+            failure = exception.Message;
+        }
+
         ApplyProjectFolderBinding(binding);
+        if (failure is not null)
+        {
+            await _dialogs.ShowMessageAsync("Project folder not loaded", failure).ConfigureAwait(true);
+        }
     }
 
     private void ApplyProjectFolderBinding(ProjectFolderBinding? binding)

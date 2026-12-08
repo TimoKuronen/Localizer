@@ -6,6 +6,7 @@ using Localizer.Core.Catalogs;
 using Localizer.Core.Errors;
 using Localizer.Core.Identity;
 using Localizer.Core.Syntax;
+using Localizer.Infrastructure.Persistence.Json;
 
 namespace Localizer.Infrastructure.Import;
 
@@ -88,6 +89,8 @@ public sealed class SourceStringsJsonReader : ISourceStringsReader
             throw Malformed("Source strings document requires an entries array.");
         }
 
+        JsonNullCheck.RejectNullItems(dto.Entries, "entry");
+
         var seenKeys = new HashSet<string>(StringComparer.Ordinal);
         var rows = new List<SourceStringRow>(dto.Entries.Count);
         foreach (var entry in dto.Entries)
@@ -120,9 +123,14 @@ public sealed class SourceStringsJsonReader : ISourceStringsReader
             throw Malformed($"Entry '{key!.Value}' requires sourceText.");
         }
 
+        JsonNullCheck.RejectNullItems(entry.Context?.Values, "context value", key!.Value);
+        JsonNullCheck.RejectNullItems(entry.ExternalIds?.Values, "externalIds value", key.Value);
+        JsonNullCheck.RejectNullItems(entry.Constraints?.RequiredTerms, "requiredTerms value", key.Value);
+        JsonNullCheck.RejectNullItems(entry.Constraints?.ForbiddenTerms, "forbiddenTerms value", key.Value);
+
         return new SourceStringRow
         {
-            Key = key!.Value,
+            Key = key.Value,
             SourceText = entry.SourceText,
             Category = entry.Category,
             AllowEmptyText = entry.AllowEmptyText,
@@ -134,7 +142,7 @@ public sealed class SourceStringsJsonReader : ISourceStringsReader
         };
     }
 
-    private static EntryConstraints? MapConstraints(Persistence.Json.EntryConstraintsDto? dto) =>
+    private static EntryConstraints? MapConstraints(EntryConstraintsDto? dto) =>
         dto is null
             ? null
             : new EntryConstraints

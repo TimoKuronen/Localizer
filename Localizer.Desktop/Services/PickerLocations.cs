@@ -20,7 +20,8 @@ public sealed class PickerLocations
     private static readonly JsonSerializerOptions SerializerOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        WriteIndented = true
+        WriteIndented = true,
+        NewLine = "\n"
     };
 
     private readonly string _settingsPath;

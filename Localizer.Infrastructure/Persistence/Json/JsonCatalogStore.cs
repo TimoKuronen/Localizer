@@ -31,7 +31,7 @@ public sealed class JsonCatalogStore : ICatalogStore
             {
                 throw new CatalogPersistenceException(
                     CatalogPersistenceErrorCodes.Malformed,
-                    "Catalog JSON document is malformed.",
+                    $"Catalog JSON document is malformed: {JsonErrorText.Describe(exception)}",
                     exception);
             }
 

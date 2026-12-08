@@ -56,6 +56,10 @@ public sealed class SourceStringsJsonReaderTests
     [TestCase("""{"schemaVersion":1,"sourceLocale":"","entries":[]}""", "sourceLocale")]
     [TestCase("""{"schemaVersion":1,"sourceLocale":"en"}""", "entries array")]
     [TestCase("""{"sourceLocale":"en","entries":[]}""", "requires schemaVersion")]
+    [TestCase("""{"schemaVersion":1,"sourceLocale":"en","entries":[null]}""", "null entry")]
+    [TestCase("""{"schemaVersion":1,"sourceLocale":"en","entries":[{"key":"a","sourceText":"x","context":{"k":null}}]}""", "null context")]
+    [TestCase("""{"schemaVersion":1,"sourceLocale":"en","entries":[{"key":"a","sourceText":"x","externalIds":{"k":null}}]}""", "null externalIds")]
+    [TestCase("""{"schemaVersion":1,"sourceLocale":"en","entries":[{"key":"a","sourceText":"x","constraints":{"requiredTerms":[null]}}]}""", "null requiredTerms")]
     [TestCase("not json", "malformed")]
     public async Task Read_RejectsMalformedDocuments(string json, string expectedMessagePart)
     {

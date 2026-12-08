@@ -1,5 +1,6 @@
 using Localizer.Application.Import;
 using Localizer.Core.Catalogs;
+using Localizer.Core.Errors;
 using Localizer.Core.Identity;
 using Localizer.Core.Syntax;
 
@@ -20,6 +21,10 @@ public sealed record MergeStringTableCsvImportOutcome
     public string? ErrorMessage { get; init; }
 }
 
+/// <summary>
+/// Adds new keys and updates the source text and external id of existing keys. Translations are never
+/// touched. A row that fails catalog validation aborts the merge and restores every change made before it.
+/// </summary>
 public sealed class MergeStringTableCsvImportUseCase
 {
     public MergeStringTableCsvImportOutcome Execute(Catalog catalog, StringTableCsvDocument document)
@@ -59,51 +64,55 @@ public sealed class MergeStringTableCsvImportUseCase
             }
         }
 
-        var added = 0;
-        var updated = 0;
+        var merge = new CatalogMerge(catalog);
         var unchanged = 0;
 
-        foreach (var row in document.Rows)
+        try
         {
-            var key = EntryKey.Create(row.Key);
-
-            if (!catalog.Entries.TryGetValue(key, out var existing))
+            foreach (var row in document.Rows)
             {
-                var entry = CreateEntryFromRow(document.ExternalIdNamespace, row);
-                catalog.AddEntry(entry);
-                added++;
-                continue;
+                var key = EntryKey.Create(row.Key);
+
+                if (!catalog.Entries.TryGetValue(key, out var existing))
+                {
+                    merge.Add(CreateEntryFromRow(document.ExternalIdNamespace, row));
+                    continue;
+                }
+
+                var mergedExternalIds = MergeExternalIds(existing.ExternalIds, document.ExternalIdNamespace, row.ExternalId);
+                var syntaxOverride = DetectSyntaxProfileOverride(row.SourceText, existing.SyntaxProfileOverride);
+                var sourceChanged = !string.Equals(existing.SourceText, row.SourceText, StringComparison.Ordinal);
+                var externalIdChanged = !string.Equals(
+                    existing.ExternalIds.Values.GetValueOrDefault(document.ExternalIdNamespace),
+                    row.ExternalId,
+                    StringComparison.Ordinal);
+                var syntaxChanged = existing.SyntaxProfileOverride != syntaxOverride;
+
+                if (!sourceChanged && !externalIdChanged && !syntaxChanged)
+                {
+                    unchanged++;
+                    continue;
+                }
+
+                merge.Replace(existing, existing with
+                {
+                    SourceText = row.SourceText,
+                    ExternalIds = mergedExternalIds,
+                    SyntaxProfileOverride = syntaxOverride
+                });
             }
-
-            var mergedExternalIds = MergeExternalIds(existing.ExternalIds, document.ExternalIdNamespace, row.ExternalId);
-            var syntaxOverride = DetectSyntaxProfileOverride(row.SourceText, existing.SyntaxProfileOverride);
-            var sourceChanged = !string.Equals(existing.SourceText, row.SourceText, StringComparison.Ordinal);
-            var externalIdChanged = !string.Equals(
-                existing.ExternalIds.Values.GetValueOrDefault(document.ExternalIdNamespace),
-                row.ExternalId,
-                StringComparison.Ordinal);
-            var syntaxChanged = existing.SyntaxProfileOverride != syntaxOverride;
-
-            if (!sourceChanged && !externalIdChanged && !syntaxChanged)
-            {
-                unchanged++;
-                continue;
-            }
-
-            catalog.ReplaceEntry(existing with
-            {
-                SourceText = row.SourceText,
-                ExternalIds = mergedExternalIds,
-                SyntaxProfileOverride = syntaxOverride
-            });
-            updated++;
+        }
+        catch (DomainValidationException)
+        {
+            merge.RollBack();
+            throw;
         }
 
         return new MergeStringTableCsvImportOutcome
         {
             Succeeded = true,
-            AddedCount = added,
-            UpdatedCount = updated,
+            AddedCount = merge.AddedCount,
+            UpdatedCount = merge.UpdatedCount,
             UnchangedCount = unchanged
         };
     }
