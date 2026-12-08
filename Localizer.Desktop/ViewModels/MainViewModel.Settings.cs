@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.Input;
+using Localizer.Application.Persistence;
 using Localizer.Application.UseCases;
 
 namespace Localizer.Desktop.ViewModels;
@@ -79,14 +80,33 @@ public partial class MainViewModel
             return;
         }
 
-        var saved = await _draftModels.GetSavedAsync(cancellationToken).ConfigureAwait(true);
+        // An unreadable choice does not stop the dialog: saving a new choice replaces the file.
+        string? saved = null;
+        try
+        {
+            saved = await _draftModels.GetSavedAsync(cancellationToken).ConfigureAwait(true);
+        }
+        catch (SettingsStoreException exception)
+        {
+            await _dialogs.ShowMessageAsync("Draft model", exception.Message).ConfigureAwait(true);
+        }
+
         var choice = await _dialogs.PromptDraftModelAsync(models, saved).ConfigureAwait(true);
         if (choice is null)
         {
             return;
         }
 
-        await _draftModels.SaveAsync(choice.ModelName, cancellationToken).ConfigureAwait(true);
+        try
+        {
+            await _draftModels.SaveAsync(choice.ModelName, cancellationToken).ConfigureAwait(true);
+        }
+        catch (SettingsStoreException exception)
+        {
+            await _dialogs.ShowMessageAsync("Draft model", exception.Message).ConfigureAwait(true);
+            return;
+        }
+
         StatusText = choice.ModelName is null
             ? "Draft model: automatic."
             : $"Draft model: {choice.ModelName}.";

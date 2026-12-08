@@ -42,6 +42,8 @@ Illustrative shape:
 }
 ```
 
+The document uses LF line endings on every platform. Null is accepted only for optional fields; a null entry, translation, map value, or term is rejected.
+
 The example fingerprint is a placeholder and is not a valid production value.
 
 ## Catalog-level fields
@@ -194,7 +196,7 @@ A change to canonicalization requires a new fingerprint contract version.
 
 ## Locale handling
 
-- Locale values are BCP 47 tags; blank values are rejected at boundaries.
+- Locale values have the shape of BCP 47 tags: a language subtag of 2 to 8 ASCII letters, or the private use marker `x` with at least one subtag, followed by subtags of 1 to 8 ASCII letters or digits. Other values are rejected, so a locale is always usable as a file name. Subtags are not checked against the IANA registry.
 - Store one canonical representation: trim whitespace, convert underscores to hyphens, lowercase the language subtag, title-case 4-letter script subtags, uppercase 2-letter region subtags, and lowercase other subtags.
 - Compare locale identity using the stored canonical value.
 - Locales are not assumed to be two-letter language codes.
@@ -294,6 +296,7 @@ Contract:
 - Entries absent from the file are left in place.
 - Translations are never read, written, or removed. A changed source input changes the entry fingerprint, which makes existing translations Stale; current Approved text is never overwritten.
 - Reports added, updated, and unchanged counts. An entry whose merged source-side fields equal the catalog values counts as unchanged.
+- A null entry, map value, or term is rejected.
 - Rows are processed in ordinal key order. Invalid input fails the whole import with a structured error code, and a failed import leaves the catalog as it was.
 
 ## Source comparison
@@ -323,9 +326,11 @@ ui.example.score,10000000002,Score: {0},
 
 Contract:
 
-- UTF-8 without byte order mark; one trailing newline on export.
+- UTF-8 without byte order mark. Import accepts records ending in LF or CRLF; export ends every record with LF.
+- Fields that contain a comma, quote, or line break are quoted, and a quote inside a quoted field is doubled.
+- Every row has as many fields as the header. Rows with another field count, an unclosed quote, or a misplaced quote are rejected with their row number, because their text could be cut or merged. Blank rows are skipped.
 - Required columns: `Key`, `Id`, one source locale column, zero or more target locale columns.
-- Locale column headers use `{LanguageName}({localeCode})` (for example `English(en)`, `Spanish(es)`).
+- Locale column headers use `{LanguageName}({localeCode})` (for example `English(en)`, `Spanish(es)`), where the code follows the locale rules.
 - The source locale column is the header whose locale code matches the open catalog's `sourceLocale` (case-insensitive). Import fails if that column is missing or duplicated. English is not assumed.
 - `Id` maps to catalog `externalIds.unity` for round-trip with Unity-generated identifiers.
 - Source import reads `Key`, `Id`, and source locale text only. Target locale columns from a source-side export are ignored so empty or stale consumer cells cannot overwrite catalog translations.
@@ -333,6 +338,7 @@ Contract:
 - Merge adds new keys, updates changed source text and Unity ids, and preserves existing translations (changed source marks translations Stale via fingerprints).
 - A new entry takes the part of its key before the first period as its category.
 - A source text containing an indexed placeholder selects the `composite` profile unless the existing entry already carries an override.
+- Invalid input fails the whole import with a structured error code, and a failed import leaves the catalog as it was.
 - Merge must never silently overwrite current Approved translations.
 - Export is permissive: every catalog entry is written; source text and `Id` are always present; target locale cells contain approved translation text only, otherwise an empty cell.
 - Deterministic ordinal row ordering by key.

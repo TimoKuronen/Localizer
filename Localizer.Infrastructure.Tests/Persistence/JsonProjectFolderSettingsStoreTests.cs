@@ -1,4 +1,5 @@
 using System.Text;
+using Localizer.Application.Persistence;
 using Localizer.Application.Project;
 using Localizer.Infrastructure.Persistence.Json;
 
@@ -111,7 +112,47 @@ public sealed class JsonProjectFolderSettingsStoreTests
         await File.WriteAllBytesAsync(path, bytes);
 
         var store = new JsonProjectFolderSettingsStore(path);
-        Assert.ThrowsAsync<InvalidDataException>(() => store.GetAsync("demo"));
+        Assert.ThrowsAsync<SettingsStoreException>(() => store.GetAsync("demo"));
+    }
+
+    [TestCase("{ broken")]
+    [TestCase("{\"bindings\":null}")]
+    [TestCase("{\"bindings\":[null]}")]
+    [TestCase("{\"bindings\":[{\"catalogId\":\"demo\",\"folderPath\":null,\"importFileName\":\"a\",\"exportFileName\":\"b\"}]}")]
+    public async Task DamagedFile_IsReportedAndNeverOverwritten(string content)
+    {
+        var path = CreateTempSettingsPath();
+        await File.WriteAllTextAsync(path, content);
+        var store = new JsonProjectFolderSettingsStore(path);
+        var binding = new ProjectFolderBinding
+        {
+            CatalogId = "other",
+            FolderPath = "project",
+            ImportFileName = "in.csv",
+            ExportFileName = "out.csv"
+        };
+
+        var readError = Assert.ThrowsAsync<SettingsStoreException>(() => store.GetAsync("demo"));
+        Assert.ThrowsAsync<SettingsStoreException>(() => store.SaveAsync(binding));
+
+        Assert.That(readError!.Message, Does.Contain(path));
+        Assert.That(await File.ReadAllTextAsync(path), Is.EqualTo(content));
+    }
+
+    [Test]
+    public void SaveAsync_ReportsAnUnwritableFile()
+    {
+        var path = CreateTempSettingsPath();
+        Directory.CreateDirectory(path + ".tmp");
+
+        Assert.ThrowsAsync<SettingsStoreException>(() => new JsonProjectFolderSettingsStore(path).SaveAsync(
+            new ProjectFolderBinding
+            {
+                CatalogId = "demo",
+                FolderPath = "project",
+                ImportFileName = "in.csv",
+                ExportFileName = "out.csv"
+            }));
     }
 
     private static string CreateTempSettingsPath()

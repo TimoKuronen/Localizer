@@ -28,7 +28,7 @@ public sealed class UnityCsvExporter : IStringTableCsvExporter
         var headers = new List<string> { "Key", "Id", UnityCsvParser.FormatHeader(catalog.SourceLocale.Value, isSourceLocale: true) };
         headers.AddRange(catalog.RequiredLocales.Select(locale => UnityCsvParser.FormatHeader(locale.Value, isSourceLocale: false)));
 
-        builder.AppendLine(string.Join(",", headers.Select(UnityCsvParser.EscapeField)));
+        AppendRecord(builder, headers);
 
         foreach (var entry in catalog.Entries.Values.OrderBy(entry => entry.Key.Value, StringComparer.Ordinal))
         {
@@ -46,16 +46,10 @@ public sealed class UnityCsvExporter : IStringTableCsvExporter
                 fields.Add(GetExportTranslationText(catalog, entry, locale));
             }
 
-            builder.AppendLine(string.Join(",", fields.Select(UnityCsvParser.EscapeField)));
+            AppendRecord(builder, fields);
         }
 
-        var csv = builder.ToString();
-        if (!csv.EndsWith('\n'))
-        {
-            csv += '\n';
-        }
-
-        var bytes = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(csv);
+        var bytes = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(builder.ToString());
         var tempPath = path + ".tmp";
 
         try
@@ -81,6 +75,9 @@ public sealed class UnityCsvExporter : IStringTableCsvExporter
                 exception);
         }
     }
+
+    private static void AppendRecord(StringBuilder builder, IEnumerable<string> fields) =>
+        builder.AppendJoin(',', fields.Select(UnityCsvParser.EscapeField)).Append('\n');
 
     private static string GetExportTranslationText(Catalog catalog, CatalogEntry entry, Locale locale)
     {

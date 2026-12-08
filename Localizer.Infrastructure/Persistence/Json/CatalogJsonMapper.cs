@@ -23,6 +23,9 @@ public sealed class CatalogJsonMapper
                 $"Catalog schema version {document.SchemaVersion} is not supported. Expected version {SupportedSchemaVersion}.");
         }
 
+        JsonNullCheck.RejectNullItems(document.RequiredLocales, "required locale");
+        JsonNullCheck.RejectNullItems(document.Entries, "entry");
+
         try
         {
             var catalog = new Catalog(
@@ -82,6 +85,12 @@ public sealed class CatalogJsonMapper
 
     private static CatalogEntry MapEntry(CatalogEntryDto entryDto)
     {
+        JsonNullCheck.RejectNullItems(entryDto.Context?.Values, "context value", entryDto.Key);
+        JsonNullCheck.RejectNullItems(entryDto.ExternalIds?.Values, "externalIds value", entryDto.Key);
+        JsonNullCheck.RejectNullItems(entryDto.Constraints?.RequiredTerms, "requiredTerms value", entryDto.Key);
+        JsonNullCheck.RejectNullItems(entryDto.Constraints?.ForbiddenTerms, "forbiddenTerms value", entryDto.Key);
+        JsonNullCheck.RejectNullItems(entryDto.Translations?.Values, "translation", entryDto.Key);
+
         MessageSyntaxProfile? syntaxProfileOverride = null;
         if (!string.IsNullOrWhiteSpace(entryDto.SyntaxProfile))
         {

@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Localizer.Application.Import;
 using Localizer.Application.Persistence;
+using Localizer.Core.Identity;
 
 namespace Localizer.Infrastructure.Import;
 
@@ -85,17 +86,23 @@ internal static partial class UnityCsvParser
                 continue;
             }
 
-            if (fields.Count < headers.Count)
+            // A comma in unquoted text shifts the following fields, so a different count means damaged text.
+            if (fields.Count != headers.Count)
             {
-                fields = PadFields(fields, headers.Count);
+                throw MalformedRow(
+                    rowIndex + 1,
+                    $"has {fields.Count} fields where the header has {headers.Count}. Text that contains a comma must be quoted.");
             }
 
             var key = fields[0].Trim();
             if (string.IsNullOrEmpty(key))
             {
-                throw new CatalogPersistenceException(
-                    CatalogPersistenceErrorCodes.Malformed,
-                    $"Unity CSV row {rowIndex + 1} is missing a key.");
+                throw MalformedRow(rowIndex + 1, "is missing a key.");
+            }
+
+            if (!EntryKey.TryCreate(key, out _, out var keyError))
+            {
+                throw MalformedRow(rowIndex + 1, $"has the invalid key '{key}'. {keyError!.Message}");
             }
 
             if (!seenKeys.Add(key))
@@ -159,20 +166,17 @@ internal static partial class UnityCsvParser
             return false;
         }
 
-        localeCode = match.Groups["code"].Value;
+        if (!Locale.TryCreate(match.Groups["code"].Value, out var locale, out _))
+        {
+            return false;
+        }
+
+        localeCode = locale!.Value;
         return true;
     }
 
-    private static List<string> PadFields(IReadOnlyList<string> fields, int count)
-    {
-        var padded = fields.ToList();
-        while (padded.Count < count)
-        {
-            padded.Add(string.Empty);
-        }
-
-        return padded;
-    }
+    private static CatalogPersistenceException MalformedRow(int rowNumber, string problem) =>
+        new(CatalogPersistenceErrorCodes.Malformed, $"Unity CSV row {rowNumber} {problem}");
 
     internal static List<List<string>> ParseRecords(string csvText)
     {
@@ -180,6 +184,7 @@ internal static partial class UnityCsvParser
         var currentRecord = new List<string>();
         var currentField = new StringBuilder();
         var inQuotes = false;
+        var quoteClosed = false;
 
         for (var index = 0; index < csvText.Length; index++)
         {
@@ -197,6 +202,7 @@ internal static partial class UnityCsvParser
                     else
                     {
                         inQuotes = false;
+                        quoteClosed = true;
                     }
                 }
                 else
@@ -209,28 +215,39 @@ internal static partial class UnityCsvParser
 
             switch (character)
             {
-                case '"':
+                case '"' when currentField.Length == 0 && !quoteClosed:
                     inQuotes = true;
                     break;
+                case '"':
+                    throw MalformedRow(records.Count + 1, "has a quote inside a field that is not quoted correctly.");
                 case ',':
                     currentRecord.Add(currentField.ToString());
                     currentField.Clear();
+                    quoteClosed = false;
                     break;
                 case '\r':
                     break;
                 case '\n':
                     currentRecord.Add(currentField.ToString());
                     currentField.Clear();
-                    if (currentRecord.Count > 0)
-                    {
-                        records.Add(currentRecord);
-                        currentRecord = [];
-                    }
+                    quoteClosed = false;
+                    records.Add(currentRecord);
+                    currentRecord = [];
                     break;
                 default:
+                    if (quoteClosed)
+                    {
+                        throw MalformedRow(records.Count + 1, "has text after a closing quote.");
+                    }
+
                     currentField.Append(character);
                     break;
             }
+        }
+
+        if (inQuotes)
+        {
+            throw MalformedRow(records.Count + 1, "has a quoted field that is never closed.");
         }
 
         if (currentField.Length > 0 || currentRecord.Count > 0)
@@ -252,6 +269,6 @@ internal static partial class UnityCsvParser
         return value;
     }
 
-    [GeneratedRegex(@"^(?<name>.+)\((?<code>[a-zA-Z]{2}(?:-[a-zA-Z0-9]+)?)\)$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^(?<name>.+)\((?<code>[^()]+)\)$", RegexOptions.CultureInvariant)]
     private static partial Regex LocaleHeaderPattern();
 }
