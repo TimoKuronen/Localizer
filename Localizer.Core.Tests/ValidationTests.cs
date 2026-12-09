@@ -73,6 +73,28 @@ public sealed class CompositeMessageParserTests
         Assert.That(result.Success, Is.False);
         Assert.That(result.Diagnostics[0].Code, Is.EqualTo(DiagnosticCodes.SyntaxCompositeInvalidPlaceholder));
     }
+
+    [TestCase("Hi {0", 3, 2)]
+    [TestCase("Hi }", 3, 1)]
+    [TestCase("Hi {}", 3, 2)]
+    [TestCase("Hi {name}", 3, 6)]
+    [TestCase("Hi {0?}", 3, 4)]
+    [TestCase("Hi {99999999999}", 3, 13)]
+    [TestCase("Hi {\u0661}", 3, 3)]
+    public void Parse_EveryErrorNamesItsEntryLocaleAndLocation(string text, int start, int length)
+    {
+        var key = EntryKey.Create("greeting");
+        var locale = Locale.Create("fi");
+
+        var diagnostic = CreateParser().Parse(text, key, locale).Diagnostics.Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(diagnostic.EntryKey, Is.EqualTo(key));
+            Assert.That(diagnostic.Locale, Is.EqualTo(locale));
+            Assert.That(diagnostic.Location, Is.EqualTo(new ValidationLocation(start, length)));
+        });
+    }
 }
 
 public sealed class PlaceholderStructureValidatorTests
@@ -97,6 +119,36 @@ public sealed class PlaceholderStructureValidatorTests
         Assert.That(diagnostics, Is.Empty);
     }
 
+    [TestCase("{0} of {1}", "{1}: {0}")]
+    [TestCase("{0} {1} {0}", "{0} {0} {1}")]
+    public void Compare_AcceptsReorderedPlaceholders(string source, string translation)
+    {
+        var diagnostics = PlaceholderStructureValidator.Compare(
+            ParseComposite(source),
+            ParseComposite(translation),
+            EntryKey.Create("progress_label"),
+            Locale.Create("fi"));
+
+        Assert.That(diagnostics, Is.Empty);
+    }
+
+    [Test]
+    public void Compare_ReportsOneFindingPerPlaceholder()
+    {
+        var diagnostics = PlaceholderStructureValidator.Compare(
+            ParseComposite("{0} {0} {0} {1}"),
+            ParseComposite("{1} {1} {2} {2}"),
+            EntryKey.Create("progress_label"),
+            Locale.Create("fi"));
+
+        Assert.That(diagnostics.Select(diagnostic => diagnostic.Code), Is.EqualTo(new[]
+        {
+            DiagnosticCodes.SyntaxPlaceholderMissing,
+            DiagnosticCodes.SyntaxPlaceholderExtra,
+            DiagnosticCodes.SyntaxPlaceholderExtra
+        }));
+    }
+
     [Test]
     public void Compare_RejectsRenamedPlaceholderIndex()
     {
@@ -107,7 +159,11 @@ public sealed class PlaceholderStructureValidatorTests
 
         var diagnostics = PlaceholderStructureValidator.Compare(source, translation, entryKey, locale);
 
-        Assert.That(diagnostics.Select(diagnostic => diagnostic.Code), Does.Contain(DiagnosticCodes.SyntaxPlaceholderIndexMismatch));
+        Assert.That(diagnostics.Select(diagnostic => diagnostic.Code), Is.EqualTo(new[]
+        {
+            DiagnosticCodes.SyntaxPlaceholderMissing,
+            DiagnosticCodes.SyntaxPlaceholderExtra
+        }));
     }
 
     [Test]

@@ -1,4 +1,5 @@
-// A sorted collection of validation findings returned from a read-only validation pass.
+// A sorted collection of distinct validation findings returned from a read-only validation pass.
+// A source error is found again for each translation checked against it but is listed once.
 // Callers use HasBlockingErrors to decide whether approval or export may proceed.
 namespace Localizer.Core.Validation;
 
@@ -17,5 +18,5 @@ public sealed class ValidationResult
     public static ValidationResult Empty { get; } = new([]);
 
     public static ValidationResult FromDiagnostics(IEnumerable<ValidationDiagnostic> diagnostics) =>
-        new(ValidationOrdering.Sort(diagnostics));
+        new(ValidationOrdering.Sort(diagnostics.Distinct()));
 }

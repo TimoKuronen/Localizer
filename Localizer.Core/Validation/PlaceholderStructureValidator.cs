@@ -1,7 +1,10 @@
-// Compares placeholder index sequences between source and translation parsed messages.
-// Ensures both strings use the same numbered slots in the same order and count.
 namespace Localizer.Core.Validation;
 
+/// <summary>
+/// Compares the placeholders of a source and its translation. Each index must occur equally often in
+/// both. Order is free, because word order differs between languages and an index binds its argument
+/// regardless of position.
+/// </summary>
 public static class PlaceholderStructureValidator
 {
     public static IReadOnlyList<ValidationDiagnostic> Compare(
@@ -10,52 +13,42 @@ public static class PlaceholderStructureValidator
         Identity.EntryKey entryKey,
         Identity.Locale locale)
     {
+        var sourceCounts = CountByIndex(source);
+        var translationCounts = CountByIndex(translation);
         var diagnostics = new List<ValidationDiagnostic>();
-        var sourceIndices = source.PlaceholderIndices;
-        var translationIndices = translation.PlaceholderIndices;
-        var sharedLength = Math.Min(sourceIndices.Count, translationIndices.Count);
 
-        for (var index = 0; index < sharedLength; index++)
+        foreach (var index in sourceCounts.Keys.Union(translationCounts.Keys).Order())
         {
-            if (sourceIndices[index] == translationIndices[index])
+            var expected = sourceCounts.GetValueOrDefault(index);
+            var actual = translationCounts.GetValueOrDefault(index);
+            if (expected == actual)
             {
                 continue;
             }
 
             diagnostics.Add(new ValidationDiagnostic(
-                DiagnosticCodes.SyntaxPlaceholderIndexMismatch,
+                actual < expected ? DiagnosticCodes.SyntaxPlaceholderMissing : DiagnosticCodes.SyntaxPlaceholderExtra,
                 ValidationSeverity.Error,
-                $"Translation placeholder at position {index} must use index {{{sourceIndices[index]}}}, but found {{{translationIndices[index]}}}.",
+                DescribeDifference(index, expected, actual),
                 entryKey,
                 locale));
         }
 
-        if (translationIndices.Count < sourceIndices.Count)
-        {
-            for (var index = translationIndices.Count; index < sourceIndices.Count; index++)
-            {
-                diagnostics.Add(new ValidationDiagnostic(
-                    DiagnosticCodes.SyntaxPlaceholderMissing,
-                    ValidationSeverity.Error,
-                    $"Translation is missing placeholder index {{{sourceIndices[index]}}}.",
-                    entryKey,
-                    locale));
-            }
-        }
-
-        if (translationIndices.Count > sourceIndices.Count)
-        {
-            for (var index = sourceIndices.Count; index < translationIndices.Count; index++)
-            {
-                diagnostics.Add(new ValidationDiagnostic(
-                    DiagnosticCodes.SyntaxPlaceholderExtra,
-                    ValidationSeverity.Error,
-                    $"Translation contains unexpected placeholder index {{{translationIndices[index]}}}.",
-                    entryKey,
-                    locale));
-            }
-        }
-
         return diagnostics;
+    }
+
+    private static Dictionary<int, int> CountByIndex(Syntax.ParsedMessage message) =>
+        message.PlaceholderIndices.CountBy(index => index).ToDictionary();
+
+    private static string DescribeDifference(int index, int expected, int actual)
+    {
+        if (actual == 0)
+        {
+            return $"Translation is missing placeholder {{{index}}}.";
+        }
+
+        return expected == 0
+            ? $"Translation contains placeholder {{{index}}}, which the source does not have."
+            : $"Placeholder {{{index}}} occurs {actual} time(s) in the translation and {expected} time(s) in the source.";
     }
 }

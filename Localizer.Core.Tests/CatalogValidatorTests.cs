@@ -91,6 +91,36 @@ public sealed class CatalogValidatorTests
     }
 
     [Test]
+    public void BrokenSource_IsReportedOnceAndStillBlocksEveryTranslation()
+    {
+        var catalog = CreateCatalog();
+        var fi = Locale.Create("fi");
+        var es = Locale.Create("es");
+        var skeleton = new CatalogEntry { Key = EntryKey.Create("score_label"), SourceText = "Score: {0" };
+        var approved = CreateTranslation(catalog, skeleton, "Text") with { State = TranslationState.Approved };
+        var entry = skeleton with
+        {
+            Translations = new Dictionary<Locale, Translation> { [fi] = approved, [es] = approved }
+        };
+        catalog.AddEntry(entry);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(CatalogValidator.Validate(catalog).Diagnostics, Has.Count.EqualTo(1));
+            Assert.That(
+                ExportValidationPolicy.Evaluate(catalog).Diagnostics.Count(diagnostic =>
+                    diagnostic.Code == DiagnosticCodes.SyntaxCompositeUnbalancedBrace),
+                Is.EqualTo(1));
+            Assert.That(
+                ExportValidationPolicy.Evaluate(catalog).Diagnostics.Count(diagnostic =>
+                    diagnostic.Code == DiagnosticCodes.ExportTranslationInvalid),
+                Is.EqualTo(2));
+            Assert.That(ApprovalValidationPolicy.Evaluate(catalog, entry, fi).HasBlockingErrors, Is.True);
+            Assert.That(ApprovalValidationPolicy.Evaluate(catalog, entry, es).HasBlockingErrors, Is.True);
+        });
+    }
+
+    [Test]
     public void Validate_DoesNotMutateCatalogContent()
     {
         var catalog = CreateCatalog();
@@ -165,7 +195,9 @@ public sealed class ValidationPolicyTests
         var result = ApprovalValidationPolicy.Evaluate(catalog, entry, Locale.Create("fi"));
 
         Assert.That(result.HasBlockingErrors, Is.True);
-        Assert.That(result.Diagnostics.Any(diagnostic => diagnostic.Code == DiagnosticCodes.SyntaxPlaceholderIndexMismatch));
+        Assert.That(
+            result.Diagnostics.Select(diagnostic => diagnostic.Code),
+            Does.Contain(DiagnosticCodes.SyntaxPlaceholderMissing));
     }
 
     [Test]

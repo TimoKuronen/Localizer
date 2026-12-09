@@ -212,11 +212,11 @@ No placeholders. Source and translation text are literal strings subject only to
 
 ### `composite`
 
-Indexed placeholders compatible with .NET composite string formatting:
+Indexed placeholders in a subset of .NET composite format syntax:
 
-- Placeholders use zero-based indices: `{0}`, `{1}`, and so on.
+- A placeholder is `{index}` or `{index:format}` with a zero-based index in ASCII digits, such as `{0}` or `{1:N2}`. Other content between braces is an error.
 - Literal braces are escaped as `{{` and `}}`.
-- Validators compare placeholder index sequences and multiplicity between source and translation.
+- Each placeholder index occurs as often in the translation as in the source. Order is free, because word order differs between languages.
 - Source text made only of placeholders and whitespace, such as `{0} {1}`, produces the advisory warning `source.placeholder_only`. It does not block approval or export.
 - Placeholders are indexed only; named placeholders, ICU MessageFormat selectors, and plural branches are not parsed.
 
@@ -291,7 +291,7 @@ Contract:
 - `entries` is required. Each entry requires `key` and `sourceText`. Keys follow the entry key rules and are unique within the file (ordinal comparison).
 - Optional entry fields use the catalog entry shape and names: `category`, `allowEmptyText`, `developerNotes`, `context`, `constraints`, `syntaxProfile` (`plain` or `composite`), and `externalIds`.
 - Unknown properties are rejected so misspelled fields never pass silently.
-- A source text containing an indexed placeholder selects the `composite` profile unless `syntaxProfile` states otherwise or the existing entry already carries an override.
+- A source text containing an indexed placeholder, with or without format text, selects the `composite` profile unless `syntaxProfile` states otherwise or the existing entry already carries an override.
 - Merge adds keys that are new, and for existing keys updates `sourceText` and every optional field the file supplies. A field the file omits keeps its catalog value, so authoring done in the catalog is not erased. `context` and `constraints` replace the catalog value as a whole; `externalIds` merge per namespace.
 - Entries absent from the file are left in place.
 - Translations are never read, written, or removed. A changed source input changes the entry fingerprint, which makes existing translations Stale; current Approved text is never overwritten.
@@ -337,7 +337,7 @@ Contract:
 - Import fails when a target locale column is not one of the catalog's required locales (case-insensitive).
 - Merge adds new keys, updates changed source text and Unity ids, and preserves existing translations (changed source marks translations Stale via fingerprints).
 - A new entry takes the part of its key before the first period as its category.
-- A source text containing an indexed placeholder selects the `composite` profile unless the existing entry already carries an override.
+- A source text containing an indexed placeholder, with or without format text, selects the `composite` profile unless the existing entry already carries an override.
 - Invalid input fails the whole import with a structured error code, and a failed import leaves the catalog as it was.
 - Merge must never silently overwrite current Approved translations.
 - Export is permissive: every catalog entry is written; source text and `Id` are always present; target locale cells contain approved translation text only, otherwise an empty cell.
