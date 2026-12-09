@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.Input;
 using Localizer.Application.Drafting;
 using Localizer.Application.UseCases;
+using Localizer.Core.Catalogs;
 
 namespace Localizer.Desktop.ViewModels;
 
@@ -30,16 +31,31 @@ public partial class MainViewModel
             return;
         }
 
+        if (!await ConfirmReplacingApprovedAsync(_session.Catalog, filter).ConfigureAwait(true))
+        {
+            return;
+        }
+
         var selectedKey = SelectedEntry?.Key;
         var progress = new Progress<TranslationDraftProgress>(ReportDraftProgress);
 
         _busyStatus.Begin(busyStatus);
         await RunIoAsync(async token =>
         {
-            var result = await _requestTranslationDrafts
-                .ExecuteAsync(_session.Catalog, new RequestTranslationDraftsRequest { Filter = filter }, progress, token)
+            var catalog = _session.Catalog;
+            var received = await _requestTranslationDrafts
+                .RequestAsync(catalog, new RequestTranslationDraftsRequest { Filter = filter }, progress, token)
                 .ConfigureAwait(true);
 
+            if (!received.Succeeded || received.Value is null)
+            {
+                await _dialogs.ShowMessageAsync("Draft failed", UseCaseErrorText.Format(received)).ConfigureAwait(true);
+                StatusText = "Drafting failed.";
+                return;
+            }
+
+            // The provider call can resume on a pool thread; the catalog is written here, on the UI thread.
+            var result = _requestTranslationDrafts.Apply(catalog, received.Value);
             if (!result.Succeeded)
             {
                 await _dialogs.ShowMessageAsync("Draft failed", UseCaseErrorText.Format(result)).ConfigureAwait(true);
@@ -73,6 +89,21 @@ public partial class MainViewModel
                     detail).ConfigureAwait(true);
             }
         }, cancellationToken).ConfigureAwait(true);
+    }
+
+    private async Task<bool> ConfirmReplacingApprovedAsync(Catalog catalog, WorkQueueFilter filter)
+    {
+        if (!filter.HasFlag(WorkQueueFilter.Approved))
+        {
+            return true;
+        }
+
+        var approved = _getStatusSummary.Execute(catalog).ApprovedCount;
+        return approved == 0
+            || await _dialogs.ConfirmAsync(
+                "Replace Approved translations",
+                $"Drafting all locales replaces {approved} Approved translation(s) with new drafts. Continue?")
+                .ConfigureAwait(true);
     }
 
     // Progress<T> posts to the UI thread, so a late report can arrive after the operation ended.

@@ -42,6 +42,7 @@ internal static class MainViewModelFactory
             new UpdateCatalogEntryUseCase(),
             new RemoveCatalogEntryUseCase(),
             setTranslationDraft,
+            new ClearTranslationUseCase(),
             new ApproveTranslationUseCase(),
             new ApproveStaleTranslationUseCase(),
             new FindMatchingTranslationsUseCase(),

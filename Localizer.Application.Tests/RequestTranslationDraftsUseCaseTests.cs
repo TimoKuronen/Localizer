@@ -347,6 +347,28 @@ public sealed class RequestTranslationDraftsUseCaseTests
         Assert.That(provider.LastRequest, Is.Null);
     }
 
+    [Test]
+    public async Task RequestAsync_LeavesTheCatalogUnchangedUntilApply()
+    {
+        var catalog = CreateCatalog();
+        AddEntry(catalog, "a", "Start");
+        var provider = new FakeDraftProvider(
+            new TranslationDraftItemResult { Key = "a", TargetLocale = "es", Text = "Empezar" });
+        var useCase = CreateUseCase(provider, new FixedClock(default));
+
+        var received = await useCase.RequestAsync(catalog, new RequestTranslationDraftsRequest());
+        var untouched = catalog.Entries[EntryKey.Create("a")].Translations.Count;
+        var outcome = useCase.Apply(catalog, received.Value!);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(received.Succeeded, Is.True);
+            Assert.That(untouched, Is.Zero);
+            Assert.That(outcome.Value!.AppliedCount, Is.EqualTo(1));
+            Assert.That(StoredText(catalog, "a"), Is.EqualTo("Empezar"));
+        });
+    }
+
     private static RequestTranslationDraftsUseCase CreateUseCase(
         ITranslationDraftProvider provider,
         IClock clock) =>

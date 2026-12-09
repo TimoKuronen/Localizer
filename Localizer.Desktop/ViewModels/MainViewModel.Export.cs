@@ -6,9 +6,9 @@ namespace Localizer.Desktop.ViewModels;
 public partial class MainViewModel
 {
     [RelayCommand]
-    private void ValidateCatalog()
+    private async Task ValidateCatalogAsync()
     {
-        if (_session.Catalog is null)
+        if (_session.Catalog is null || !await CommitPendingEditsAsync().ConfigureAwait(true))
         {
             return;
         }
