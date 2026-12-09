@@ -291,6 +291,19 @@ public sealed class AvaloniaUiDialogs : IUiDialogs
         await window.ShowDialog(owner).ConfigureAwait(true);
     }
 
+    // Closing the window with the title-bar button counts as No.
+    public async Task<bool> ConfirmAsync(string title, string message)
+    {
+        var owner = RequireOwner();
+        var window = new ConfirmWindow
+        {
+            Title = title,
+            DataContext = new MessageViewModel { Message = message }
+        };
+
+        return await window.ShowDialog<bool>(owner).ConfigureAwait(true);
+    }
+
     public async Task ShowMessageAsync(string title, string message)
     {
         var owner = RequireOwner();

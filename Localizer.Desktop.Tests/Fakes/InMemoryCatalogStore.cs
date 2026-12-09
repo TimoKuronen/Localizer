@@ -11,10 +11,22 @@ internal sealed class InMemoryCatalogStore : ICatalogStore
 
     public void Put(string path, Catalog catalog) => _catalogs[path] = catalog;
 
-    public Task<Catalog> LoadAsync(string path, CancellationToken cancellationToken = default) =>
-        _catalogs.TryGetValue(path, out var catalog)
-            ? Task.FromResult(catalog)
+    /// <summary>
+    /// When set, loads wait for it, so a test can hold an open operation in flight.
+    /// </summary>
+    public TaskCompletionSource? LoadGate { get; set; }
+
+    public async Task<Catalog> LoadAsync(string path, CancellationToken cancellationToken = default)
+    {
+        if (LoadGate is not null)
+        {
+            await LoadGate.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        return _catalogs.TryGetValue(path, out var catalog)
+            ? catalog
             : throw new FileNotFoundException("No catalog at path.", path);
+    }
 
     public Task SaveAsync(string path, Catalog catalog, CancellationToken cancellationToken = default)
     {

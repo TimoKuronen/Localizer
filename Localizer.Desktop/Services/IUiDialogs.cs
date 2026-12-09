@@ -47,6 +47,11 @@ public interface IUiDialogs
     /// </summary>
     Task ShowFindInSourceAsync(FindInSourceViewModel search);
 
+    /// <summary>
+    /// Asks a yes or no question; closing the prompt answers no.
+    /// </summary>
+    Task<bool> ConfirmAsync(string title, string message);
+
     Task ShowMessageAsync(string title, string message);
 
     Task ShowReportAsync(string title, string report);

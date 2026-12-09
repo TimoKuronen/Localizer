@@ -153,8 +153,10 @@ internal sealed class RecordingDialogs : IUiDialogs
         return Task.FromResult(CreateResult);
     }
 
+    public AddCatalogEntryRequest? AddEntryResult { get; set; }
+
     public Task<AddCatalogEntryRequest?> PromptAddEntryAsync() =>
-        Task.FromResult<AddCatalogEntryRequest?>(null);
+        Task.FromResult(AddEntryResult);
 
     public Task<UnsavedChangesChoice> PromptUnsavedChangesAsync(string message)
     {
@@ -175,6 +177,19 @@ internal sealed class RecordingDialogs : IUiDialogs
         PromptedModels = models;
         PromptedSavedModel = savedModel;
         return Task.FromResult(ModelResult);
+    }
+
+    /// <summary>
+    /// Answer to every confirmation; no is the default.
+    /// </summary>
+    public bool ConfirmAnswer { get; set; }
+
+    public List<string> Confirmations { get; } = [];
+
+    public Task<bool> ConfirmAsync(string title, string message)
+    {
+        Confirmations.Add($"{title}: {message}");
+        return Task.FromResult(ConfirmAnswer);
     }
 
     public Task ShowMessageAsync(string title, string message)

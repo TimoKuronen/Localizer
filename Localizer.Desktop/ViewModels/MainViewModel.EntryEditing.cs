@@ -12,6 +12,18 @@ public partial class MainViewModel
 
     private async Task HandleSelectedEntryChangedAsync(EntryRowViewModel? value)
     {
+        try
+        {
+            await ChangeSelectedEntryAsync(value).ConfigureAwait(true);
+        }
+        catch (Exception ex)
+        {
+            await _dialogs.ShowMessageAsync("Selection failed", ex.Message).ConfigureAwait(true);
+        }
+    }
+
+    private async Task ChangeSelectedEntryAsync(EntryRowViewModel? value)
+    {
         if (_suppressSelectionLoad)
         {
             return;
@@ -56,6 +68,7 @@ public partial class MainViewModel
 
         IsDirty = true;
         RefreshFromCatalog(selectKey: request.Key);
+        RunValidation();
         StatusText = $"Added entry '{request.Key}'.";
     }
 
@@ -68,6 +81,14 @@ public partial class MainViewModel
         }
 
         var key = SelectedEntry.Key;
+        if (HasTranslations(_session.Catalog, key)
+            && !await _dialogs.ConfirmAsync(
+                "Remove entry",
+                $"Entry '{key}' has translations. Removing it deletes them too. Continue?").ConfigureAwait(true))
+        {
+            return;
+        }
+
         var result = _removeEntry.Execute(_session.Catalog, key);
         if (!result.Succeeded)
         {
@@ -77,8 +98,12 @@ public partial class MainViewModel
 
         IsDirty = true;
         RefreshFromCatalog(selectKey: null);
+        RunValidation();
         StatusText = $"Removed entry '{key}'.";
     }
+
+    private static bool HasTranslations(Catalog catalog, string key) =>
+        catalog.Entries.TryGetValue(EntryKey.Create(key), out var entry) && entry.Translations.Count > 0;
 
     private bool HasPendingEditorChanges()
     {
@@ -205,17 +230,19 @@ public partial class MainViewModel
                 continue;
             }
 
-            if (string.IsNullOrEmpty(translation.Text) && !existing.AllowEmptyText)
-            {
-                continue;
-            }
-
-            var draftResult = _setTranslationDraft.Execute(catalog, new SetTranslationDraftRequest
-            {
-                Key = key,
-                Locale = translation.Locale,
-                Text = translation.Text
-            });
+            // Cleared text removes the translation unless the entry allows empty text, which is then stored.
+            var draftResult = string.IsNullOrEmpty(translation.Text) && !existing.AllowEmptyText
+                ? _clearTranslation.Execute(catalog, new ClearTranslationRequest
+                {
+                    Key = key,
+                    Locale = translation.Locale
+                })
+                : _setTranslationDraft.Execute(catalog, new SetTranslationDraftRequest
+                {
+                    Key = key,
+                    Locale = translation.Locale,
+                    Text = translation.Text
+                });
 
             if (!draftResult.Succeeded)
             {

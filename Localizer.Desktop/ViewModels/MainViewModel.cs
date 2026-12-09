@@ -18,6 +18,7 @@ public partial class MainViewModel : ViewModelBase
     private readonly UpdateCatalogEntryUseCase _updateEntry;
     private readonly RemoveCatalogEntryUseCase _removeEntry;
     private readonly SetTranslationDraftUseCase _setTranslationDraft;
+    private readonly ClearTranslationUseCase _clearTranslation;
     private readonly ApproveTranslationUseCase _approveTranslation;
     private readonly ApproveStaleTranslationUseCase _approveStaleTranslation;
     private readonly FindMatchingTranslationsUseCase _findMatchingTranslations;
@@ -42,6 +43,7 @@ public partial class MainViewModel : ViewModelBase
         UpdateCatalogEntryUseCase updateEntry,
         RemoveCatalogEntryUseCase removeEntry,
         SetTranslationDraftUseCase setTranslationDraft,
+        ClearTranslationUseCase clearTranslation,
         ApproveTranslationUseCase approveTranslation,
         ApproveStaleTranslationUseCase approveStaleTranslation,
         FindMatchingTranslationsUseCase findMatchingTranslations,
@@ -62,6 +64,7 @@ public partial class MainViewModel : ViewModelBase
         _updateEntry = updateEntry;
         _removeEntry = removeEntry;
         _setTranslationDraft = setTranslationDraft;
+        _clearTranslation = clearTranslation;
         _approveTranslation = approveTranslation;
         _approveStaleTranslation = approveStaleTranslation;
         _findMatchingTranslations = findMatchingTranslations;
@@ -205,21 +208,23 @@ public partial class MainViewModel : ViewModelBase
         CanSave = HasCatalog && !IsBusy && HasUnsavedChanges && !string.IsNullOrWhiteSpace(_session.Path);
     }
 
-    // One in-flight IO scope at a time; Cancel I/O replaces the linked token source.
+    // One in-flight IO scope at a time; a newer scope cancels the older one, which then leaves the
+    // busy state and the status alone. Cancel I/O cancels the current scope.
     private async Task RunIoAsync(Func<CancellationToken, Task> action, CancellationToken externalToken)
     {
         var previous = _ioCts;
         previous?.Cancel();
         previous?.Dispose();
-        _ioCts = CancellationTokenSource.CreateLinkedTokenSource(externalToken);
-        var token = _ioCts.Token;
+        var scope = CancellationTokenSource.CreateLinkedTokenSource(externalToken);
+        _ioCts = scope;
+        var token = scope.Token;
 
         IsBusy = true;
         try
         {
             await action(token).ConfigureAwait(true);
         }
-        catch (OperationCanceledException ex)
+        catch (OperationCanceledException ex) when (ReferenceEquals(_ioCts, scope))
         {
             var timedOut = !token.IsCancellationRequested
                 && (ex is TaskCanceledException
@@ -230,9 +235,16 @@ public partial class MainViewModel : ViewModelBase
                 ? "Drafting timed out waiting for Ollama. Try again or Cancel I/O and check the model."
                 : "Operation cancelled.";
         }
+        catch (OperationCanceledException)
+        {
+            // A newer operation replaced this one and owns the busy state and the status.
+        }
         finally
         {
-            IsBusy = false;
+            if (ReferenceEquals(_ioCts, scope))
+            {
+                IsBusy = false;
+            }
         }
     }
 

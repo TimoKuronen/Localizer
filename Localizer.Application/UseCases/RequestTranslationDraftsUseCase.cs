@@ -28,6 +28,33 @@ public sealed record RequestTranslationDraftsOutcome
 }
 
 /// <summary>
+/// What the provider returned for a drafting run, held until <see cref="RequestTranslationDraftsUseCase.Apply"/>
+/// writes it into the catalog.
+/// </summary>
+public sealed class ReceivedDrafts
+{
+    internal ReceivedDrafts(
+        IReadOnlyList<(string Key, string Locale, Translation Source)> reuses,
+        IReadOnlyDictionary<(string Key, string Locale), List<string>> sharedKeys,
+        int requestedCount,
+        TranslationDraftBatchResult? batch)
+    {
+        Reuses = reuses;
+        SharedKeys = sharedKeys;
+        RequestedCount = requestedCount;
+        Batch = batch;
+    }
+
+    internal IReadOnlyList<(string Key, string Locale, Translation Source)> Reuses { get; }
+
+    internal IReadOnlyDictionary<(string Key, string Locale), List<string>> SharedKeys { get; }
+
+    internal int RequestedCount { get; }
+
+    internal TranslationDraftBatchResult? Batch { get; }
+}
+
+/// <summary>
 /// Drafts the queued translations. Entries with identical translation inputs share one provider
 /// request per locale. When Approved translations are not themselves queued, an identical Approved
 /// translation is copied as a Draft, unless it equals the text the target already holds.
@@ -51,7 +78,29 @@ public sealed class RequestTranslationDraftsUseCase
         _setTranslationDraft = setTranslationDraft ?? throw new ArgumentNullException(nameof(setTranslationDraft));
     }
 
+    /// <summary>
+    /// Requests and applies in one call. The apply step runs on whatever context the provider call
+    /// resumes on, so a host with a catalog that other threads read calls <see cref="RequestAsync"/>
+    /// and <see cref="Apply"/> itself, with the apply step on the thread that owns the catalog.
+    /// </summary>
     public async Task<UseCaseResult<RequestTranslationDraftsOutcome>> ExecuteAsync(
+        Catalog catalog,
+        RequestTranslationDraftsRequest request,
+        IProgress<TranslationDraftProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        var received = await RequestAsync(catalog, request, progress, cancellationToken).ConfigureAwait(false);
+        return received.Succeeded && received.Value is not null
+            ? Apply(catalog, received.Value)
+            : UseCaseResult<RequestTranslationDraftsOutcome>.Failure(
+                received.ErrorCode ?? UseCaseErrorCodes.InvalidArgument,
+                received.ErrorMessage ?? "Drafting failed.");
+    }
+
+    /// <summary>
+    /// Reads the queue and calls the provider. The catalog is only read, before the first await.
+    /// </summary>
+    public async Task<UseCaseResult<ReceivedDrafts>> RequestAsync(
         Catalog catalog,
         RequestTranslationDraftsRequest request,
         IProgress<TranslationDraftProgress>? progress = null,
@@ -63,7 +112,7 @@ public sealed class RequestTranslationDraftsUseCase
         var filter = request.Filter;
         if (filter == WorkQueueFilter.None)
         {
-            return UseCaseResult<RequestTranslationDraftsOutcome>.Failure(
+            return UseCaseResult<ReceivedDrafts>.Failure(
                 UseCaseErrorCodes.InvalidArgument,
                 "Drafting filter must include at least one status.");
         }
@@ -71,12 +120,7 @@ public sealed class RequestTranslationDraftsUseCase
         var queue = _getWorkQueue.Execute(catalog, filter);
         if (queue.Count == 0)
         {
-            return UseCaseResult<RequestTranslationDraftsOutcome>.Success(new RequestTranslationDraftsOutcome
-            {
-                RequestedCount = 0,
-                AppliedCount = 0,
-                RejectionMessages = []
-            });
+            return UseCaseResult<ReceivedDrafts>.Success(new ReceivedDrafts([], new Dictionary<(string Key, string Locale), List<string>>(), 0, null));
         }
 
         var approved = filter.HasFlag(WorkQueueFilter.Approved)
@@ -157,7 +201,7 @@ public sealed class RequestTranslationDraftsUseCase
         }
         catch (Exception ex)
         {
-            return UseCaseResult<RequestTranslationDraftsOutcome>.Failure(
+            return UseCaseResult<ReceivedDrafts>.Failure(
                 UseCaseErrorCodes.DraftProviderFailed,
                 $"Draft provider failed: {ex.Message}");
         }
@@ -165,11 +209,25 @@ public sealed class RequestTranslationDraftsUseCase
         if (batch is not null
             && (string.IsNullOrWhiteSpace(batch.ProviderName) || string.IsNullOrWhiteSpace(batch.ModelName)))
         {
-            return UseCaseResult<RequestTranslationDraftsOutcome>.Failure(
+            return UseCaseResult<ReceivedDrafts>.Failure(
                 UseCaseErrorCodes.DraftProviderInvalidResponse,
                 "Draft provider must report provider and model names.");
         }
 
+        return UseCaseResult<ReceivedDrafts>.Success(new ReceivedDrafts(reuses, sharedKeys, requestedCount, batch));
+    }
+
+    /// <summary>
+    /// Writes the received drafts into the catalog as Drafts. Runs synchronously, so the caller chooses the thread.
+    /// </summary>
+    public UseCaseResult<RequestTranslationDraftsOutcome> Apply(Catalog catalog, ReceivedDrafts received)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        ArgumentNullException.ThrowIfNull(received);
+
+        var batch = received.Batch;
+        var reuses = received.Reuses;
+        var sharedKeys = received.SharedKeys;
         var rejections = new List<string>(batch?.ItemFailures ?? []);
         var seen = new HashSet<(string Key, string Locale)>();
         var applied = 0;
@@ -242,7 +300,7 @@ public sealed class RequestTranslationDraftsUseCase
 
         return UseCaseResult<RequestTranslationDraftsOutcome>.Success(new RequestTranslationDraftsOutcome
         {
-            RequestedCount = requestedCount,
+            RequestedCount = received.RequestedCount,
             AppliedCount = applied,
             ReusedCount = reused,
             RejectionMessages = rejections

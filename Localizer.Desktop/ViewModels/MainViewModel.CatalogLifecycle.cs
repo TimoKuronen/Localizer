@@ -109,21 +109,21 @@ public partial class MainViewModel
         ResolveUnsavedChangesAsync("closing", cancellationToken);
 
     // True when the caller may replace or close the open catalog: nothing unsaved, changes
-    // discarded on request, or changes saved first. Saving writes through the IO scope, which
-    // would cancel a running operation, so unsaved changes during one block the action instead.
+    // discarded on request, or changes saved first. A running operation works on the open catalog
+    // and saving would cancel it, so the action is refused while one runs, saved or not.
     private async Task<bool> ResolveUnsavedChangesAsync(string action, CancellationToken cancellationToken)
     {
-        if (_session.Catalog is null || !HasUnsavedChanges)
-        {
-            return true;
-        }
-
         if (IsBusy)
         {
             await _dialogs.ShowMessageAsync(
                 "Operation in progress",
                 $"Wait for the current operation to finish, or cancel it, before {action}.").ConfigureAwait(true);
             return false;
+        }
+
+        if (_session.Catalog is null || !HasUnsavedChanges)
+        {
+            return true;
         }
 
         var name = _session.Path ?? $"{_session.Catalog.CatalogId.Value} (unsaved)";

@@ -183,7 +183,9 @@ The drafting workflow:
 6. Stores accepted results only as Draft with provenance.
 7. Runs deterministic validation and reports diagnostics.
 
-An accepted result replaces the stored translation for its entry and locale. This includes Stale text approved earlier and, when all locales are drafted, current Approved translations.
+An accepted result replaces the stored translation for its entry and locale. This includes Stale text approved earlier and, when all locales are drafted, current Approved translations. Drafting all locales names the number of Approved translations it would replace and proceeds only after confirmation. The provider results are written into the catalog on the thread that owns it, after the provider call returns.
+
+One file or provider operation runs at a time. Creating, opening, and closing are refused while one runs, and editing is disabled for its duration. Removing an entry that holds translations asks for confirmation, because the translations go with it.
 
 Queued entries with the same fingerprint share one request per locale, and its result is stored for each of them. When drafting Missing and Stale work, an Approved translation with the same fingerprint is copied as a Draft instead of generating text, unless the target already holds that text. Copies are stored only when the provider run succeeds.
 
