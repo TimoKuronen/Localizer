@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Localizer.Application.Drafting;
 
@@ -11,9 +12,9 @@ internal static class OllamaDraftPromptBuilder
     internal static string BuildUserPrompt(TranslationDraftItemRequest item)
     {
         var builder = new StringBuilder();
-        builder.AppendLine($"Translate from {item.SourceLocale} to {item.TargetLocale}.");
-        builder.AppendLine($"Key: {item.Key}");
-        builder.AppendLine($"Syntax profile: {item.SyntaxProfile}");
+        builder.AppendLine(CultureInfo.InvariantCulture, $"Translate from {item.SourceLocale} to {item.TargetLocale}.");
+        builder.AppendLine(CultureInfo.InvariantCulture, $"Key: {item.Key}");
+        builder.AppendLine(CultureInfo.InvariantCulture, $"Syntax profile: {item.SyntaxProfile}");
         builder.AppendLine("Source text (translate only what is between the markers):");
         builder.AppendLine(SourceStartMarker);
         builder.AppendLine(item.SourceText);
@@ -36,13 +37,14 @@ internal static class OllamaDraftPromptBuilder
             builder.AppendLine("Context:");
             foreach (var pair in item.Context.OrderBy(static p => p.Key, StringComparer.Ordinal))
             {
-                builder.AppendLine($"- {pair.Key}: {pair.Value}");
+                builder.AppendLine(CultureInfo.InvariantCulture, $"- {pair.Key}: {pair.Value}");
             }
         }
 
         AppendConstraints(builder, item.Constraints);
         builder.AppendLine("Respond with JSON only using this shape:");
         builder.AppendLine(
+            CultureInfo.InvariantCulture,
             $"{{\"key\":\"{item.Key}\",\"locale\":\"{item.TargetLocale}\",\"text\":\"...\"}}");
         return builder.ToString();
     }
@@ -99,27 +101,27 @@ internal static class OllamaDraftPromptBuilder
         builder.AppendLine("Constraints:");
         if (constraints.MaxGraphemes is int maxGraphemes)
         {
-            builder.AppendLine($"- Max graphemes: {maxGraphemes}");
+            builder.AppendLine(CultureInfo.InvariantCulture, $"- Max graphemes: {maxGraphemes}");
         }
 
         if (constraints.MaxUtf8Bytes is int maxUtf8Bytes)
         {
-            builder.AppendLine($"- Max UTF-8 bytes: {maxUtf8Bytes}");
+            builder.AppendLine(CultureInfo.InvariantCulture, $"- Max UTF-8 bytes: {maxUtf8Bytes}");
         }
 
         if (constraints.MaxLines is int maxLines)
         {
-            builder.AppendLine($"- Max lines: {maxLines}");
+            builder.AppendLine(CultureInfo.InvariantCulture, $"- Max lines: {maxLines}");
         }
 
         if (constraints.RequiredTerms.Count > 0)
         {
-            builder.AppendLine($"- Required terms: {string.Join(", ", constraints.RequiredTerms)}");
+            builder.AppendLine(CultureInfo.InvariantCulture, $"- Required terms: {string.Join(", ", constraints.RequiredTerms)}");
         }
 
         if (constraints.ForbiddenTerms.Count > 0)
         {
-            builder.AppendLine($"- Forbidden terms: {string.Join(", ", constraints.ForbiddenTerms)}");
+            builder.AppendLine(CultureInfo.InvariantCulture, $"- Forbidden terms: {string.Join(", ", constraints.ForbiddenTerms)}");
         }
     }
 }

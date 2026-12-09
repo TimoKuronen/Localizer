@@ -64,7 +64,7 @@ public sealed class MainViewModelDraftingTests
         var fixture = OpenWithPendingEdit();
 
         fixture.ViewModel.DraftMissingAndStaleCommand.Execute(null);
-        fixture.PumpUntil(() => !fixture.ViewModel.IsBusy && fixture.ViewModel.StatusText.StartsWith("Drafted"));
+        fixture.PumpUntil(() => !fixture.ViewModel.IsBusy && fixture.ViewModel.StatusText.StartsWith("Drafted", StringComparison.Ordinal));
 
         Assert.That(fixture.ViewModel.StatusText, Is.EqualTo("Drafted 1 of 1 item(s)."));
         Assert.That(fixture.Translation("es").Text, Is.EqualTo("Hola"));
@@ -75,7 +75,7 @@ public sealed class MainViewModelDraftingTests
     {
         var fixture = OpenWithPendingEdit();
         fixture.ViewModel.DraftMissingAndStaleCommand.Execute(null);
-        fixture.PumpUntil(() => !fixture.ViewModel.IsBusy && fixture.ViewModel.StatusText.StartsWith("Drafted"));
+        fixture.PumpUntil(() => !fixture.ViewModel.IsBusy && fixture.ViewModel.StatusText.StartsWith("Drafted", StringComparison.Ordinal));
         var statusBefore = fixture.ViewModel.StatusText;
 
         fixture.Drafts.LastProgress!.Report(new TranslationDraftProgress(3, 9));

@@ -48,3 +48,12 @@ dotnet_naming_symbols.private_fields.applicable_kinds = field
 dotnet_naming_symbols.private_fields.applicable_accessibilities = private
 dotnet_naming_style.underscore_camel.required_prefix = _
 dotnet_naming_style.underscore_camel.capitalization = camel_case
+
+# Use cases are instance types so hosts compose and substitute them; result types expose factories on the generic type.
+dotnet_diagnostic.CA1822.severity = none
+dotnet_diagnostic.CA1000.severity = none
+
+[*Tests/**.cs]
+# Test names read as Method_Condition_Result, and inline arrays keep each case self-contained.
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.CA1861.severity = none

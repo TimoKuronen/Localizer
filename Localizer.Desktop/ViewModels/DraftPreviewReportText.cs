@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Localizer.Application.UseCases;
 
@@ -10,16 +11,19 @@ public static class DraftPreviewReportText
         ArgumentNullException.ThrowIfNull(outcome);
 
         var text = new StringBuilder();
-        text.AppendLine($"Draft preview files written to {directory}");
+        text.AppendLine(CultureInfo.InvariantCulture, $"Draft preview files written to {directory}");
         text.AppendLine("Preview only: these files include Draft and Stale text that is not approved.");
         text.AppendLine();
 
         foreach (var summary in outcome.Report.LocaleSummaries)
         {
+            text.Append(CultureInfo.InvariantCulture, $"{summary.Locale}: {summary.IncludedCount} included ");
+            text.Append(
+                CultureInfo.InvariantCulture,
+                $"(Approved {summary.ApprovedCount}, Draft {summary.DraftCount}, Stale {summary.StaleCount}); ");
             text.AppendLine(
-                $"{summary.Locale}: {summary.IncludedCount} included "
-                + $"(Approved {summary.ApprovedCount}, Draft {summary.DraftCount}, Stale {summary.StaleCount}); "
-                + $"left out: Missing {summary.MissingCount}, Invalid {summary.InvalidCount}");
+                CultureInfo.InvariantCulture,
+                $"left out: Missing {summary.MissingCount}, Invalid {summary.InvalidCount}");
         }
 
         if (outcome.Report.SkippedItems.Count == 0)
@@ -32,7 +36,7 @@ public static class DraftPreviewReportText
         foreach (var item in outcome.Report.SkippedItems)
         {
             var reason = item.Reason == DraftPreviewSkippedItem.SkipReason.Missing ? "Missing" : "Invalid";
-            text.AppendLine($"  {item.Locale}  {item.Key}  [{reason}] {item.Message}");
+            text.AppendLine(CultureInfo.InvariantCulture, $"  {item.Locale}  {item.Key}  [{reason}] {item.Message}");
         }
 
         return text.ToString().TrimEnd();
