@@ -238,15 +238,15 @@ public sealed class RequestTranslationDraftsUseCase
         foreach (var (key, locale, source) in reuses)
         {
             if (Store(catalog, new SetTranslationDraftRequest
-                {
-                    Key = key,
-                    Locale = locale,
-                    Text = source.Text,
-                    Origin = source.Provenance.Origin,
-                    ProviderName = source.Provenance.ProviderName,
-                    ModelName = source.Provenance.ModelName,
-                    GeneratedAtUtc = source.Provenance.GeneratedAtUtc
-                }, rejections))
+            {
+                Key = key,
+                Locale = locale,
+                Text = source.Text,
+                Origin = source.Provenance.Origin,
+                ProviderName = source.Provenance.ProviderName,
+                ModelName = source.Provenance.ModelName,
+                GeneratedAtUtc = source.Provenance.GeneratedAtUtc
+            }, rejections))
             {
                 applied++;
                 reused++;
@@ -283,15 +283,15 @@ public sealed class RequestTranslationDraftsUseCase
             foreach (var key in keys)
             {
                 if (Store(catalog, new SetTranslationDraftRequest
-                    {
-                        Key = key,
-                        Locale = result.TargetLocale,
-                        Text = result.Text,
-                        Origin = TranslationOrigin.Model,
-                        ProviderName = batch!.ProviderName,
-                        ModelName = batch.ModelName,
-                        GeneratedAtUtc = generatedAt
-                    }, rejections))
+                {
+                    Key = key,
+                    Locale = result.TargetLocale,
+                    Text = result.Text,
+                    Origin = TranslationOrigin.Model,
+                    ProviderName = batch!.ProviderName,
+                    ModelName = batch.ModelName,
+                    GeneratedAtUtc = generatedAt
+                }, rejections))
                 {
                     applied++;
                 }
