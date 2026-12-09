@@ -11,7 +11,6 @@ public static class DiagnosticCodes
 
     public const string SyntaxPlaceholderMissing = "syntax.placeholder.missing";
     public const string SyntaxPlaceholderExtra = "syntax.placeholder.extra";
-    public const string SyntaxPlaceholderIndexMismatch = "syntax.placeholder.index_mismatch";
 
     public const string SourcePlaceholderOnly = "source.placeholder_only";
 

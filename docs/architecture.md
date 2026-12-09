@@ -162,10 +162,10 @@ Validation is deterministic and ordered:
 1. Catalog invariants: unique keys, distinct target locales that exclude the source locale, required fields.
 2. Syntax parse: balanced and valid constructs for the selected profile.
 3. Constraints: configured length, line, required-term, or forbidden-term policies.
-4. Placeholder structure: placeholder indices and multiplicity for indexed `composite` text.
+4. Placeholder structure: equal placeholder indices and counts, in any order, for indexed `composite` text.
 5. Export policy: required locales are current, approved, and error-free.
 
-Validators return diagnostics rather than booleans. A diagnostic contains a stable code, severity, message, key, locale, and optional source location.
+Validators return diagnostics rather than booleans. A diagnostic contains a stable code, severity, message, key, locale, and optional source location. A result lists each finding once, and an error in the source text blocks approval and export of every translation of that entry.
 
 Grapheme count, UTF-8 byte count, and line count are separate constraints. Each configured constraint identifies its measurement.
 

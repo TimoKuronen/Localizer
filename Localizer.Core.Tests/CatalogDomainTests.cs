@@ -20,6 +20,7 @@ public sealed class EntryKeyTests
     [TestCase(" ")]
     [TestCase("menu start")]
     [TestCase("menu/start")]
+    [TestCase("menu.start\n")]
     public void Create_RejectsInvalidKey(string value)
     {
         Assert.Throws<Errors.DomainValidationException>(() => EntryKey.Create(value));

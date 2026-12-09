@@ -1,5 +1,5 @@
 // Parses indexed composite placeholders like {0} and treats {{ and }} as literal braces.
-// Version 1 compares placeholder indices only, not formatter options inside the braces.
+// Accepts {index} and {index:format}; the format text is kept but not interpreted.
 namespace Localizer.Core.Syntax;
 
 public sealed class CompositeMessageParser : IMessageSyntaxParser
@@ -52,14 +52,16 @@ public sealed class CompositeMessageParser : IMessageSyntaxParser
                 }
 
                 var inner = text.Substring(index + 1, closingBraceIndex - index - 1);
-                if (!TryParsePlaceholder(inner, out var placeholderIndex, out var rawFormat, out var placeholderDiagnostic))
+                if (!TryParsePlaceholder(inner, out var placeholderIndex, out var rawFormat, out var error))
                 {
-                    diagnostics.Add(placeholderDiagnostic! with
-                    {
-                        Location = new Validation.ValidationLocation(
+                    diagnostics.Add(CreateDiagnostic(
+                        error.Code,
+                        error.Message,
+                        entryKey,
+                        locale,
+                        new Validation.ValidationLocation(
                             placeholderStart,
-                            closingBraceIndex - placeholderStart + 1)
-                    });
+                            closingBraceIndex - placeholderStart + 1)));
                 }
                 else
                 {
@@ -106,37 +108,37 @@ public sealed class CompositeMessageParser : IMessageSyntaxParser
         string inner,
         out int placeholderIndex,
         out string rawFormat,
-        out Validation.ValidationDiagnostic? diagnostic)
+        out (string Code, string Message) error)
     {
         placeholderIndex = default;
         rawFormat = string.Empty;
-        diagnostic = null;
+        error = default;
 
         if (inner.Length == 0)
         {
-            diagnostic = CreateDiagnostic(
+            error = (
                 Validation.DiagnosticCodes.SyntaxCompositeInvalidPlaceholder,
                 "Composite placeholders cannot be empty.");
             return false;
         }
 
         var indexLength = 0;
-        while (indexLength < inner.Length && char.IsDigit(inner[indexLength]))
+        while (indexLength < inner.Length && char.IsAsciiDigit(inner[indexLength]))
         {
             indexLength++;
         }
 
         if (indexLength == 0)
         {
-            diagnostic = CreateDiagnostic(
+            error = (
                 Validation.DiagnosticCodes.SyntaxCompositeNamedPlaceholderUnsupported,
-                "Composite placeholders must use zero-based numeric indices in version 1.");
+                "Composite placeholders must use zero-based numeric indices.");
             return false;
         }
 
         if (!int.TryParse(inner[..indexLength], out placeholderIndex))
         {
-            diagnostic = CreateDiagnostic(
+            error = (
                 Validation.DiagnosticCodes.SyntaxCompositeInvalidPlaceholder,
                 "Composite placeholder index is out of range.");
             return false;
@@ -146,7 +148,7 @@ public sealed class CompositeMessageParser : IMessageSyntaxParser
         {
             if (inner[indexLength] != ':')
             {
-                diagnostic = CreateDiagnostic(
+                error = (
                     Validation.DiagnosticCodes.SyntaxCompositeInvalidPlaceholder,
                     "Composite placeholder contains unsupported syntax after the index.");
                 return false;
@@ -161,9 +163,9 @@ public sealed class CompositeMessageParser : IMessageSyntaxParser
     private static Validation.ValidationDiagnostic CreateDiagnostic(
         string code,
         string message,
-        Identity.EntryKey? entryKey = null,
-        Identity.Locale? locale = null,
-        Validation.ValidationLocation? location = null) =>
+        Identity.EntryKey? entryKey,
+        Identity.Locale? locale,
+        Validation.ValidationLocation location) =>
         new(
             code,
             Validation.ValidationSeverity.Error,

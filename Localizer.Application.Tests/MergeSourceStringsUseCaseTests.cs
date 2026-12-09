@@ -43,16 +43,25 @@ public sealed class MergeSourceStringsUseCaseTests
         });
     }
 
-    [Test]
-    public void Merge_DetectsCompositeProfileFromIndexedPlaceholders()
+    [TestCase("{0} items")]
+    [TestCase("{0:N2} m")]
+    [TestCase("{{{0}}}")]
+    [TestCase("{{x}} {0}")]
+    [TestCase("{0} {name}")]
+    [TestCase("{0} {")]
+    public void Merge_DetectsCompositeProfileFromIndexedPlaceholders(string sourceText)
     {
-        var catalog = TestCatalogs.CreatePlain();
+        Assert.That(DetectedProfile(sourceText), Is.EqualTo(MessageSyntaxProfile.Composite));
+    }
 
-        Merge(catalog, new SourceStringRow { Key = "count.label", SourceText = "{0} items" });
-
-        Assert.That(
-            catalog.Entries[EntryKey.Create("count.label")].SyntaxProfileOverride,
-            Is.EqualTo(MessageSyntaxProfile.Composite));
+    [TestCase("items")]
+    [TestCase("{{0}}")]
+    [TestCase("{{0:N2}}")]
+    [TestCase("{name}")]
+    [TestCase("{\u0661}")]
+    public void Merge_KeepsTheDefaultProfileWithoutIndexedPlaceholders(string sourceText)
+    {
+        Assert.That(DetectedProfile(sourceText), Is.Null);
     }
 
     [Test]
@@ -224,6 +233,13 @@ public sealed class MergeSourceStringsUseCaseTests
             Assert.That(outcome.ErrorCode, Is.EqualTo(UseCaseErrorCodes.ImportLocaleMismatch));
             Assert.That(catalog.Entries, Is.Empty);
         });
+    }
+
+    private static MessageSyntaxProfile? DetectedProfile(string sourceText)
+    {
+        var catalog = TestCatalogs.CreatePlain();
+        Merge(catalog, new SourceStringRow { Key = "count.label", SourceText = sourceText });
+        return catalog.Entries[EntryKey.Create("count.label")].SyntaxProfileOverride;
     }
 
     private static SourceStringsImportOutcome Merge(Catalog catalog, params SourceStringRow[] rows) =>
