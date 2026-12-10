@@ -19,14 +19,14 @@ public sealed class FindAdjacentReviewItemUseCase
     {
         var items = GetReviewItems(catalog);
         return items.FirstOrDefault(item => CompareToPosition(item, currentKey, currentLocale) > 0)
-            ?? items.FirstOrDefault();
+            ?? (items.Count > 0 ? items[0] : null);
     }
 
     public WorkQueueItem? FindPrevious(Catalog catalog, string? currentKey, string? currentLocale)
     {
         var items = GetReviewItems(catalog);
         return items.LastOrDefault(item => CompareToPosition(item, currentKey, currentLocale) < 0)
-            ?? items.LastOrDefault();
+            ?? (items.Count > 0 ? items[^1] : null);
     }
 
     private IReadOnlyList<WorkQueueItem> GetReviewItems(Catalog catalog) =>

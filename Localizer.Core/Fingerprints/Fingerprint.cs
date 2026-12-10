@@ -55,7 +55,7 @@ public sealed record Fingerprint
             return false;
         }
 
-        if (hex != hex.ToLowerInvariant())
+        if (!string.Equals(hex, hex.ToLowerInvariant(), StringComparison.Ordinal))
         {
             error = new DomainValidationException(
                 "fingerprint.invalid",

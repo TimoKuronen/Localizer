@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Localizer.Core.Catalogs;
 using Localizer.Core.Identity;
@@ -22,7 +23,7 @@ public static class FingerprintCanonicalization
         EntryConstraints constraints)
     {
         var builder = new StringBuilder();
-        AppendLine(builder, "fingerprintVersion", ContractVersion.ToString());
+        AppendLine(builder, "fingerprintVersion", ContractVersion.ToString(CultureInfo.InvariantCulture));
         AppendLine(builder, "sourceLocale", sourceLocale.Value);
         AppendLine(builder, "syntaxProfile", MessageSyntaxProfileNames.ToName(syntaxProfile));
         AppendSection(builder, "sourceText", NormalizeNewlines(sourceText));

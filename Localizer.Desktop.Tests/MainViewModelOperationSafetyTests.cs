@@ -120,7 +120,7 @@ public sealed class MainViewModelOperationSafetyTests
         fixture.ViewModel.EditorSourceText = "{0}";
 
         fixture.ViewModel.ValidateCatalogCommand.Execute(null);
-        fixture.PumpUntil(() => fixture.ViewModel.StatusText.StartsWith("Validation"));
+        fixture.PumpUntil(() => fixture.ViewModel.StatusText.StartsWith("Validation", StringComparison.Ordinal));
 
         Assert.That(fixture.ViewModel.Diagnostics, Is.Not.Empty);
     }
@@ -134,7 +134,7 @@ public sealed class MainViewModelOperationSafetyTests
 
         fixture.Translation("es").Text = string.Empty;
         fixture.ViewModel.ValidateCatalogCommand.Execute(null);
-        fixture.PumpUntil(() => fixture.ViewModel.StatusText.StartsWith("Validation"));
+        fixture.PumpUntil(() => fixture.ViewModel.StatusText.StartsWith("Validation", StringComparison.Ordinal));
 
         Assert.Multiple(() =>
         {
@@ -159,7 +159,7 @@ public sealed class MainViewModelOperationSafetyTests
 
         fixture.Translation("es").Text = string.Empty;
         fixture.ViewModel.ValidateCatalogCommand.Execute(null);
-        fixture.PumpUntil(() => fixture.ViewModel.StatusText.StartsWith("Validation"));
+        fixture.PumpUntil(() => fixture.ViewModel.StatusText.StartsWith("Validation", StringComparison.Ordinal));
 
         var stored = catalog.Entries[EntryKey.Create("a")].Translations[Locale.Create("es")];
         Assert.That(stored.Text, Is.Empty);
@@ -190,7 +190,7 @@ public sealed class MainViewModelOperationSafetyTests
         fixture.Dialogs.ConfirmAnswer = true;
 
         fixture.ViewModel.DraftAllCommand.Execute(null);
-        fixture.PumpUntil(() => !fixture.ViewModel.IsBusy && fixture.ViewModel.StatusText.StartsWith("Drafted"));
+        fixture.PumpUntil(() => !fixture.ViewModel.IsBusy && fixture.ViewModel.StatusText.StartsWith("Drafted", StringComparison.Ordinal));
 
         Assert.That(fixture.Translation("es").Text, Is.EqualTo("Draft a es"));
     }
@@ -201,7 +201,7 @@ public sealed class MainViewModelOperationSafetyTests
         var fixture = MainViewModelFixture.Open(CatalogBuilder.WithEntries(["es"], "a"));
 
         fixture.ViewModel.DraftAllCommand.Execute(null);
-        fixture.PumpUntil(() => !fixture.ViewModel.IsBusy && fixture.ViewModel.StatusText.StartsWith("Drafted"));
+        fixture.PumpUntil(() => !fixture.ViewModel.IsBusy && fixture.ViewModel.StatusText.StartsWith("Drafted", StringComparison.Ordinal));
 
         Assert.That(fixture.Dialogs.Confirmations, Is.Empty);
     }

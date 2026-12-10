@@ -36,6 +36,9 @@ jobs:
       - name: Restore
         run: dotnet restore Localizer.slnx
 
+      - name: Format
+        run: dotnet format Localizer.slnx --verify-no-changes --no-restore
+
       - name: Build
         run: dotnet build Localizer.slnx --no-restore --configuration Release
 

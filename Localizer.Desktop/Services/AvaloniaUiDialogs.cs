@@ -157,7 +157,7 @@ public sealed class AvaloniaUiDialogs : IUiDialogs
     }
 
     // Top-level only: the bound folder is the one holding the exchanged CSV, not a project root to crawl.
-    private static IReadOnlyList<string> ListCsvFileNames(string folderPath)
+    private static List<string> ListCsvFileNames(string folderPath)
     {
         try
         {

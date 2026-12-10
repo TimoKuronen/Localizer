@@ -79,7 +79,7 @@ Localizer.Infrastructure
 Localizer.Desktop
 ```
 
-Infrastructure may also reference Core to implement serializers and validators, but no inner layer references an outer layer.
+Infrastructure may also reference Core to implement serializers and validators, but no inner layer references an outer layer. Tests read the compiled references: Core references only the base class library, Application references only Core, and Infrastructure references neither Desktop nor Avalonia.
 
 ## Domain model
 

@@ -16,7 +16,7 @@ public sealed class MainViewModelSourceStringsWorkflowTests
             """{"schemaVersion":1,"sourceLocale":"en","entries":[{"key":"settings.title","sourceText":"Options"}]}""");
 
         fixture.ViewModel.ImportSourceStringsCommand.Execute(null);
-        fixture.PumpUntil(() => fixture.ViewModel.StatusText.StartsWith("Imported"));
+        fixture.PumpUntil(() => fixture.ViewModel.StatusText.StartsWith("Imported", StringComparison.Ordinal));
 
         Assert.Multiple(() =>
         {
@@ -41,7 +41,7 @@ public sealed class MainViewModelSourceStringsWorkflowTests
             """);
 
         fixture.ViewModel.ImportSourceStringsCommand.Execute(null);
-        fixture.PumpUntil(() => fixture.ViewModel.StatusText.StartsWith("Imported"));
+        fixture.PumpUntil(() => fixture.ViewModel.StatusText.StartsWith("Imported", StringComparison.Ordinal));
 
         Assert.Multiple(() =>
         {
