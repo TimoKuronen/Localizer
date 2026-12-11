@@ -41,7 +41,7 @@ public sealed record Fingerprint
         if (!value.StartsWith(AlgorithmPrefix, StringComparison.Ordinal))
         {
             error = new DomainValidationException(
-                "fingerprint.invalid",
+                DomainErrorCodes.FingerprintInvalid,
                 "Fingerprints must use the sha256 prefix.");
             return false;
         }
@@ -50,7 +50,7 @@ public sealed record Fingerprint
         if (hex.Length != 64 || !hex.All(static c => Uri.IsHexDigit(c)))
         {
             error = new DomainValidationException(
-                "fingerprint.invalid",
+                DomainErrorCodes.FingerprintInvalid,
                 "Fingerprints must contain a 64-character lowercase hexadecimal digest.");
             return false;
         }
@@ -58,7 +58,7 @@ public sealed record Fingerprint
         if (!string.Equals(hex, hex.ToLowerInvariant(), StringComparison.Ordinal))
         {
             error = new DomainValidationException(
-                "fingerprint.invalid",
+                DomainErrorCodes.FingerprintInvalid,
                 "Fingerprints must use lowercase hexadecimal digits.");
             return false;
         }

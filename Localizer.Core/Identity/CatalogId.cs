@@ -29,7 +29,7 @@ public sealed record CatalogId
         if (string.IsNullOrWhiteSpace(value))
         {
             error = new DomainValidationException(
-                "catalog.id.invalid",
+                DomainErrorCodes.CatalogIdInvalid,
                 "Catalog identifiers must be non-empty stable strings.");
             return false;
         }

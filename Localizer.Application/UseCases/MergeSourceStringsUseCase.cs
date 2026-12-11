@@ -7,7 +7,7 @@ namespace Localizer.Application.UseCases;
 
 public sealed record SourceStringsImportOutcome
 {
-    public required bool Succeeded { get; init; }
+    public required UseCaseResult Result { get; init; }
 
     public required int AddedCount { get; init; }
 
@@ -15,19 +15,13 @@ public sealed record SourceStringsImportOutcome
 
     public required int UnchangedCount { get; init; }
 
-    public string? ErrorCode { get; init; }
-
-    public string? ErrorMessage { get; init; }
-
     public static SourceStringsImportOutcome Failure(string code, string message) =>
         new()
         {
-            Succeeded = false,
+            Result = UseCaseResult.Failure(code, message),
             AddedCount = 0,
             UpdatedCount = 0,
-            UnchangedCount = 0,
-            ErrorCode = code,
-            ErrorMessage = message
+            UnchangedCount = 0
         };
 }
 
@@ -84,7 +78,7 @@ public sealed class MergeSourceStringsUseCase
 
         return new SourceStringsImportOutcome
         {
-            Succeeded = true,
+            Result = UseCaseResult.Success(),
             AddedCount = merge.AddedCount,
             UpdatedCount = merge.UpdatedCount,
             UnchangedCount = unchanged

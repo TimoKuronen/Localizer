@@ -70,11 +70,11 @@ public partial class MainViewModel
         await RunIoAsync(async token =>
         {
             var outcome = await _session.ImportStringTableCsvAsync(importPath, token).ConfigureAwait(true);
-            if (!outcome.Succeeded)
+            if (!outcome.Result.Succeeded)
             {
                 await _dialogs.ShowMessageAsync(
                     "Import failed",
-                    UseCaseErrorText.Format(outcome)).ConfigureAwait(true);
+                    UseCaseErrorText.Format(outcome.Result)).ConfigureAwait(true);
                 return;
             }
 
@@ -108,11 +108,11 @@ public partial class MainViewModel
         await RunIoAsync(async token =>
         {
             var outcome = await _session.ImportSourceStringsAsync(path, token).ConfigureAwait(true);
-            if (!outcome.Succeeded)
+            if (!outcome.Result.Succeeded)
             {
-                var message = string.IsNullOrWhiteSpace(outcome.ErrorCode)
-                    ? outcome.ErrorMessage ?? "Import failed."
-                    : $"{outcome.ErrorCode}: {outcome.ErrorMessage}";
+                var message = string.IsNullOrWhiteSpace(outcome.Result.ErrorCode)
+                    ? outcome.Result.ErrorMessage ?? "Import failed."
+                    : $"{outcome.Result.ErrorCode}: {outcome.Result.ErrorMessage}";
                 await _dialogs.ShowMessageAsync("Import failed", message).ConfigureAwait(true);
                 return;
             }
@@ -143,9 +143,9 @@ public partial class MainViewModel
         await RunIoAsync(async token =>
         {
             var outcome = await _session.ExportStringTableCsvAsync(exportPath, token).ConfigureAwait(true);
-            if (!outcome.Succeeded)
+            if (!outcome.Result.Succeeded)
             {
-                await _dialogs.ShowMessageAsync("Export failed", UseCaseErrorText.Format(outcome)).ConfigureAwait(true);
+                await _dialogs.ShowMessageAsync("Export failed", UseCaseErrorText.Format(outcome.Result)).ConfigureAwait(true);
                 return;
             }
 

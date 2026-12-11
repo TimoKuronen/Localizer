@@ -37,12 +37,7 @@ public sealed class UpdateCatalogEntryUseCase
         return DomainGuard.Try(() =>
         {
             var key = EntryKey.Create(request.Key);
-            if (!catalog.Entries.TryGetValue(key, out var existing))
-            {
-                throw new Core.Errors.DomainValidationException(
-                    UseCaseErrorCodes.EntryNotFound,
-                    $"No entry with key '{request.Key}' exists.");
-            }
+            var existing = catalog.GetEntry(key);
 
             var syntaxOverride = request.ClearSyntaxProfileOverride
                 ? null

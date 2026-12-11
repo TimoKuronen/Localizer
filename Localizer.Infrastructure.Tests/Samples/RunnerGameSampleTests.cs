@@ -47,12 +47,12 @@ public sealed class RunnerGameSampleTests
         {
             var imported = await new ImportStringTableCsvUseCase(new UnityCsvReader(), new MergeStringTableCsvImportUseCase())
                 .ExecuteAsync(catalog, GetSamplePath("project", "UI.csv"));
-            Assert.That(imported.Succeeded, Is.True, imported.ErrorMessage);
+            Assert.That(imported.Result.Succeeded, Is.True, imported.Result.ErrorMessage);
             Assert.That(imported.MergeOutcome.AddedCount, Is.EqualTo(1));
 
             var exportPath = Path.Combine(directory, "UI.export.csv");
             var exported = await new ExportStringTableCsvUseCase(new UnityCsvExporter()).ExecuteAsync(catalog, exportPath);
-            Assert.That(exported.Succeeded, Is.True, exported.ErrorMessage);
+            Assert.That(exported.Result.Succeeded, Is.True, exported.Result.ErrorMessage);
 
             var csv = await File.ReadAllTextAsync(exportPath);
             Assert.That(csv, Does.Contain("ui.menu.start,10000000107,Start,Empezar"));

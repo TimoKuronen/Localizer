@@ -2,7 +2,6 @@ using Localizer.Core.Catalogs;
 using Localizer.Core.Errors;
 using Localizer.Core.Identity;
 using Localizer.Core.Lifecycle;
-using Localizer.Core.Validation;
 
 namespace Localizer.Application.UseCases;
 
@@ -42,12 +41,7 @@ public sealed class ApproveMatchingTranslationsUseCase
         {
             var locale = Locale.Create(request.Locale);
 
-            if (!catalog.Entries.TryGetValue(EntryKey.Create(request.SourceKey), out var source))
-            {
-                throw new DomainValidationException(
-                    UseCaseErrorCodes.EntryNotFound,
-                    $"No entry with key '{request.SourceKey}' exists.");
-            }
+            var source = catalog.GetEntry(EntryKey.Create(request.SourceKey));
 
             if (catalog.GetEffectiveStatus(source, locale) != TranslationEffectiveStatus.Approved)
             {
@@ -98,25 +92,9 @@ public sealed class ApproveMatchingTranslationsUseCase
             return "The translation is already Approved.";
         }
 
-        var translations = new Dictionary<Locale, Translation>(target.Translations)
-        {
-            [locale] = source.Translations[locale] with
-            {
-                BasedOnFingerprint = catalog.GetCurrentFingerprint(target)
-            }
-        };
-        var candidate = target with { Translations = translations };
-
-        var validation = ApprovalValidationPolicy.Evaluate(catalog, candidate, locale);
-        if (validation.HasBlockingErrors)
-        {
-            var first = validation.Diagnostics[0];
-            return $"{first.Code}: {first.Message}";
-        }
-
         try
         {
-            catalog.ReplaceEntry(candidate);
+            catalog.CopyTranslation(target.Key, locale, source.Translations[locale]);
         }
         catch (DomainValidationException exception)
         {

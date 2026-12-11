@@ -5,7 +5,7 @@ using Localizer.Core.Syntax;
 
 namespace Localizer.Core.Catalogs;
 
-public sealed class Catalog
+public sealed partial class Catalog
 {
     private readonly Dictionary<EntryKey, CatalogEntry> _entries = new();
 
@@ -19,14 +19,14 @@ public sealed class Catalog
         if (schemaVersion <= 0)
         {
             throw new DomainValidationException(
-                "catalog.schema_version.invalid",
+                DomainErrorCodes.SchemaVersionInvalid,
                 "Schema version must be a positive integer.");
         }
 
         if (requiredLocales.Count == 0)
         {
             throw new DomainValidationException(
-                "catalog.required_locales.empty",
+                DomainErrorCodes.RequiredLocalesEmpty,
                 "At least one required locale must be configured.");
         }
 
@@ -81,15 +81,16 @@ public sealed class Catalog
 
     public void ReplaceEntry(CatalogEntry entry)
     {
-        if (!_entries.ContainsKey(entry.Key))
+        if (!_entries.TryGetValue(entry.Key, out var previous))
         {
             throw new DomainValidationException(
-                "entry.not_found",
+                DomainErrorCodes.EntryNotFound,
                 $"No entry with key '{entry.Key.Value}' exists.");
         }
 
         ValidateEntryText(entry);
         ValidateTranslations(entry);
+        EnsureNewApprovalsAreValid(previous, entry);
 
         _entries[entry.Key] = entry;
     }
@@ -99,7 +100,7 @@ public sealed class Catalog
         if (!_entries.Remove(key))
         {
             throw new DomainValidationException(
-                "entry.not_found",
+                DomainErrorCodes.EntryNotFound,
                 $"No entry with key '{key.Value}' exists.");
         }
     }
@@ -109,7 +110,7 @@ public sealed class Catalog
         if (requiredLocales.Count == 0)
         {
             throw new DomainValidationException(
-                "catalog.required_locales.empty",
+                DomainErrorCodes.RequiredLocalesEmpty,
                 "At least one required locale must be configured.");
         }
 
@@ -165,7 +166,7 @@ public sealed class Catalog
         if (requiredLocales.Any(locale => locale.Value.Equals(sourceLocale.Value, StringComparison.Ordinal)))
         {
             throw new DomainValidationException(
-                "catalog.required_locales.includes_source",
+                DomainErrorCodes.RequiredLocalesIncludeSource,
                 "The source locale cannot also be listed as a required target locale.");
         }
 
@@ -175,7 +176,7 @@ public sealed class Catalog
             if (!seen.Add(locale.Value))
             {
                 throw new DomainValidationException(
-                    "catalog.required_locales.duplicate",
+                    DomainErrorCodes.RequiredLocalesDuplicate,
                     $"Required locale '{locale.Value}' is listed more than once.");
             }
         }
@@ -186,7 +187,7 @@ public sealed class Catalog
         if (!entry.AllowEmptyText && string.IsNullOrEmpty(entry.SourceText))
         {
             throw new DomainValidationException(
-                "entry.source_text.empty",
+                DomainErrorCodes.EntrySourceTextEmpty,
                 $"Entry '{entry.Key.Value}' cannot have empty source text unless allow-empty is enabled.");
         }
     }
@@ -198,7 +199,7 @@ public sealed class Catalog
             if (!entry.AllowEmptyText && string.IsNullOrEmpty(translation.Text))
             {
                 throw new DomainValidationException(
-                    "translation.text.empty",
+                    DomainErrorCodes.TranslationTextEmpty,
                     $"Translation for entry '{entry.Key.Value}' cannot have empty text unless allow-empty is enabled.");
             }
         }

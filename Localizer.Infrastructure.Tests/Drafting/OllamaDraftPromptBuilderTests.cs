@@ -1,4 +1,5 @@
 using Localizer.Application.Drafting;
+using Localizer.Core.Catalogs;
 using Localizer.Infrastructure.Drafting;
 
 namespace Localizer.Infrastructure.Tests.Drafting;
@@ -20,7 +21,7 @@ public sealed class OllamaDraftPromptBuilderTests
                 ["screen"] = "hud",
                 ["tone"] = "neutral"
             },
-            Constraints = new DraftConstraintHints
+            Constraints = new EntryConstraints
             {
                 MaxGraphemes = 40,
                 RequiredTerms = ["Steam"],

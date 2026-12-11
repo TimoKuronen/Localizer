@@ -25,9 +25,9 @@ public sealed class MergeStringTableCsvImportUseCaseTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(outcome.Succeeded, Is.False);
-            Assert.That(outcome.ErrorCode, Is.Not.Null.And.Not.Empty);
-            Assert.That(outcome.ErrorMessage, Is.Not.Null.And.Not.Empty);
+            Assert.That(outcome.Result.Succeeded, Is.False);
+            Assert.That(outcome.Result.ErrorCode, Is.Not.Null.And.Not.Empty);
+            Assert.That(outcome.Result.ErrorMessage, Is.Not.Null.And.Not.Empty);
             Assert.That(outcome.MergeOutcome.AddedCount, Is.Zero);
             Assert.That(catalog.Entries.Values, Is.EqualTo(new[] { existing }));
         });

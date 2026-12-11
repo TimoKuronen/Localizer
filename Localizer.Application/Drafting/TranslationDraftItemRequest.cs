@@ -1,3 +1,5 @@
+using Localizer.Core.Catalogs;
+
 namespace Localizer.Application.Drafting;
 
 public sealed record TranslationDraftItemRequest
@@ -15,7 +17,7 @@ public sealed record TranslationDraftItemRequest
     public IReadOnlyDictionary<string, string> Context { get; init; } =
         new Dictionary<string, string>(StringComparer.Ordinal);
 
-    public DraftConstraintHints Constraints { get; init; } = new();
+    public EntryConstraints Constraints { get; init; } = new();
 
     public required string SyntaxProfile { get; init; }
 }

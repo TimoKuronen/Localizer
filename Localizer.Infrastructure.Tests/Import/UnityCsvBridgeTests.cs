@@ -103,7 +103,7 @@ public sealed class UnityCsvBridgeIntegrationTests
         var importOutcome = await new ImportStringTableCsvUseCase(new UnityCsvReader(), new MergeStringTableCsvImportUseCase())
             .ExecuteAsync(catalog, csvPath);
 
-        Assert.That(importOutcome.Succeeded, Is.True);
+        Assert.That(importOutcome.Result.Succeeded, Is.True);
         Assert.That(importOutcome.MergeOutcome.AddedCount, Is.EqualTo(5));
 
         var bonusEntry = catalog.Entries[EntryKey.Create("ui.victory.bonus_points")];
@@ -127,7 +127,7 @@ public sealed class UnityCsvBridgeIntegrationTests
         var exportPath = Path.Combine(tempDirectory, "ui-export.csv");
         var exportOutcome = await new ExportStringTableCsvUseCase(new UnityCsvExporter()).ExecuteAsync(catalog, exportPath);
 
-        Assert.That(exportOutcome.Succeeded, Is.True);
+        Assert.That(exportOutcome.Result.Succeeded, Is.True);
 
         var exported = await new UnityCsvReader().ReadAsync(exportPath, catalog.SourceLocale.Value);
         var startRow = exported.Rows.Single(row => row.Key == "ui.menu.start");
@@ -229,7 +229,7 @@ public sealed class UnityCsvBridgeIntegrationTests
 
         var updated = catalog.Entries[EntryKey.Create("ui.menu.start")];
 
-        Assert.That(mergeOutcome.Succeeded, Is.True);
+        Assert.That(mergeOutcome.Result.Succeeded, Is.True);
         Assert.That(mergeOutcome.UpdatedCount, Is.EqualTo(1));
         Assert.That(updated.SourceText, Is.EqualTo("Start now"));
         Assert.That(updated.Translations[Locale.Create("es")].Text, Is.EqualTo("Empezar"));
@@ -259,9 +259,9 @@ public sealed class UnityCsvBridgeIntegrationTests
                 ]
             });
 
-        Assert.That(mergeOutcome.Succeeded, Is.False);
-        Assert.That(mergeOutcome.ErrorCode, Is.EqualTo(UseCaseErrorCodes.ImportLocaleMismatch));
-        Assert.That(mergeOutcome.ErrorMessage, Does.Contain("fi").And.Contain("en"));
+        Assert.That(mergeOutcome.Result.Succeeded, Is.False);
+        Assert.That(mergeOutcome.Result.ErrorCode, Is.EqualTo(UseCaseErrorCodes.ImportLocaleMismatch));
+        Assert.That(mergeOutcome.Result.ErrorMessage, Does.Contain("fi").And.Contain("en"));
     }
 
     private static Catalog CreateUnityBridgeCatalog() =>

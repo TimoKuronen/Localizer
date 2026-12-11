@@ -61,6 +61,19 @@ public sealed class ReceivedDrafts
 /// </summary>
 public sealed class RequestTranslationDraftsUseCase
 {
+    // The queue of one run, sorted by how each item gets its text.
+    private sealed class DraftPlan
+    {
+        public List<TranslationDraftItemRequest> Items { get; } = [];
+
+        public List<(string Key, string Locale, Translation Source)> Reuses { get; } = [];
+
+        // Keys sharing each requested item, the requested key first.
+        public Dictionary<(string Key, string Locale), List<string>> SharedKeys { get; } = [];
+
+        public int RequestedCount { get; set; }
+    }
+
     private readonly ITranslationDraftProvider _draftProvider;
     private readonly IClock _clock;
     private readonly GetWorkQueueUseCase _getWorkQueue;
@@ -123,15 +136,23 @@ public sealed class RequestTranslationDraftsUseCase
             return UseCaseResult<ReceivedDrafts>.Success(new ReceivedDrafts([], new Dictionary<(string Key, string Locale), List<string>>(), 0, null));
         }
 
+        var plan = Plan(catalog, queue, filter);
+        var batch = await CallProviderAsync(catalog, plan.Items, progress, cancellationToken).ConfigureAwait(false);
+
+        return batch.Succeeded
+            ? UseCaseResult<ReceivedDrafts>.Success(
+                new ReceivedDrafts(plan.Reuses, plan.SharedKeys, plan.RequestedCount, batch.Value))
+            : UseCaseResult<ReceivedDrafts>.Failure(batch.ErrorCode!, batch.ErrorMessage!);
+    }
+
+    // Sorts the queue into provider requests, copies of approved matches, and keys that share a request.
+    private static DraftPlan Plan(Catalog catalog, IReadOnlyList<WorkQueueItem> queue, WorkQueueFilter filter)
+    {
         var approved = filter.HasFlag(WorkQueueFilter.Approved)
             ? new Dictionary<(Fingerprint, Locale), Translation>()
             : FindApprovedTranslations(catalog);
-        var draftItems = new List<TranslationDraftItemRequest>(queue.Count);
-        var reuses = new List<(string Key, string Locale, Translation Source)>();
-        // Keys sharing each requested item, the requested key first.
-        var sharedKeys = new Dictionary<(string Key, string Locale), List<string>>();
+        var plan = new DraftPlan();
         var requestedGroups = new Dictionary<(Fingerprint, Locale), string>();
-        var requestedCount = 0;
 
         foreach (var item in queue)
         {
@@ -140,7 +161,7 @@ public sealed class RequestTranslationDraftsUseCase
                 continue;
             }
 
-            requestedCount++;
+            plan.RequestedCount++;
             var group = (catalog.GetCurrentFingerprint(entry), item.Locale);
 
             // Equal text means the copy would repeat what is being drafted again.
@@ -150,50 +171,63 @@ public sealed class RequestTranslationDraftsUseCase
                     match.Text,
                     StringComparison.Ordinal))
             {
-                reuses.Add((entry.Key.Value, item.Locale.Value, match));
+                plan.Reuses.Add((entry.Key.Value, item.Locale.Value, match));
                 continue;
             }
 
             if (requestedGroups.TryGetValue(group, out var requestedKey))
             {
-                sharedKeys[(requestedKey, item.Locale.Value)].Add(entry.Key.Value);
+                plan.SharedKeys[(requestedKey, item.Locale.Value)].Add(entry.Key.Value);
                 continue;
             }
 
             requestedGroups.Add(group, entry.Key.Value);
-            sharedKeys.Add((entry.Key.Value, item.Locale.Value), [entry.Key.Value]);
-
-            var syntaxProfile = catalog.GetEffectiveSyntaxProfile(entry);
-            draftItems.Add(new TranslationDraftItemRequest
-            {
-                Key = entry.Key.Value,
-                TargetLocale = item.Locale.Value,
-                SourceLocale = catalog.SourceLocale.Value,
-                SourceText = entry.SourceText,
-                DeveloperNotes = entry.DeveloperNotes,
-                Context = entry.Context.Values,
-                Constraints = MapConstraints(entry.Constraints),
-                SyntaxProfile = MessageSyntaxProfileNames.ToName(syntaxProfile)
-            });
+            plan.SharedKeys.Add((entry.Key.Value, item.Locale.Value), [entry.Key.Value]);
+            plan.Items.Add(ToItemRequest(catalog, entry, item.Locale));
         }
 
-        TranslationDraftBatchResult? batch = null;
+        return plan;
+    }
+
+    private static TranslationDraftItemRequest ToItemRequest(Catalog catalog, CatalogEntry entry, Locale locale) =>
+        new()
+        {
+            Key = entry.Key.Value,
+            TargetLocale = locale.Value,
+            SourceLocale = catalog.SourceLocale.Value,
+            SourceText = entry.SourceText,
+            DeveloperNotes = entry.DeveloperNotes,
+            Context = entry.Context.Values,
+            Constraints = entry.Constraints,
+            SyntaxProfile = MessageSyntaxProfileNames.ToName(catalog.GetEffectiveSyntaxProfile(entry))
+        };
+
+    // A successful result without a batch means there was nothing to request.
+    private async Task<UseCaseResult<TranslationDraftBatchResult?>> CallProviderAsync(
+        Catalog catalog,
+        List<TranslationDraftItemRequest> items,
+        IProgress<TranslationDraftProgress>? progress,
+        CancellationToken cancellationToken)
+    {
+        if (items.Count == 0)
+        {
+            return UseCaseResult<TranslationDraftBatchResult?>.Success(null);
+        }
+
+        TranslationDraftBatchResult batch;
         try
         {
-            if (draftItems.Count > 0)
-            {
-                batch = await _draftProvider
-                    .DraftAsync(
-                        new TranslationDraftBatchRequest
-                        {
-                            Items = draftItems,
-                            ProjectContext = catalog.ProjectContext,
-                            Glossary = catalog.Glossary
-                        },
-                        progress,
-                        cancellationToken)
-                    .ConfigureAwait(false);
-            }
+            batch = await _draftProvider
+                .DraftAsync(
+                    new TranslationDraftBatchRequest
+                    {
+                        Items = items,
+                        ProjectContext = catalog.ProjectContext,
+                        Glossary = catalog.Glossary
+                    },
+                    progress,
+                    cancellationToken)
+                .ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -201,20 +235,16 @@ public sealed class RequestTranslationDraftsUseCase
         }
         catch (Exception ex)
         {
-            return UseCaseResult<ReceivedDrafts>.Failure(
+            return UseCaseResult<TranslationDraftBatchResult?>.Failure(
                 UseCaseErrorCodes.DraftProviderFailed,
                 $"Draft provider failed: {ex.Message}");
         }
 
-        if (batch is not null
-            && (string.IsNullOrWhiteSpace(batch.ProviderName) || string.IsNullOrWhiteSpace(batch.ModelName)))
-        {
-            return UseCaseResult<ReceivedDrafts>.Failure(
+        return string.IsNullOrWhiteSpace(batch.ProviderName) || string.IsNullOrWhiteSpace(batch.ModelName)
+            ? UseCaseResult<TranslationDraftBatchResult?>.Failure(
                 UseCaseErrorCodes.DraftProviderInvalidResponse,
-                "Draft provider must report provider and model names.");
-        }
-
-        return UseCaseResult<ReceivedDrafts>.Success(new ReceivedDrafts(reuses, sharedKeys, requestedCount, batch));
+                "Draft provider must report provider and model names.")
+            : UseCaseResult<TranslationDraftBatchResult?>.Success(batch);
     }
 
     /// <summary>
@@ -225,16 +255,27 @@ public sealed class RequestTranslationDraftsUseCase
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(received);
 
-        var batch = received.Batch;
-        var reuses = received.Reuses;
-        var sharedKeys = received.SharedKeys;
-        var rejections = new List<string>(batch?.ItemFailures ?? []);
-        var seen = new HashSet<(string Key, string Locale)>();
-        var applied = 0;
-        var reused = 0;
-        var generatedAt = _clock.UtcNow;
+        var rejections = new List<string>(received.Batch?.ItemFailures ?? []);
 
         // Applied only after the provider succeeds, so a failed run leaves the catalog unchanged.
+        var reused = ApplyReuses(catalog, received.Reuses, rejections);
+        var applied = reused + ApplyBatch(catalog, received, rejections);
+
+        return UseCaseResult<RequestTranslationDraftsOutcome>.Success(new RequestTranslationDraftsOutcome
+        {
+            RequestedCount = received.RequestedCount,
+            AppliedCount = applied,
+            ReusedCount = reused,
+            RejectionMessages = rejections
+        });
+    }
+
+    private int ApplyReuses(
+        Catalog catalog,
+        IReadOnlyList<(string Key, string Locale, Translation Source)> reuses,
+        List<string> rejections)
+    {
+        var applied = 0;
         foreach (var (key, locale, source) in reuses)
         {
             if (Store(catalog, new SetTranslationDraftRequest
@@ -249,11 +290,25 @@ public sealed class RequestTranslationDraftsUseCase
             }, rejections))
             {
                 applied++;
-                reused++;
             }
         }
 
-        foreach (var result in batch?.Items ?? [])
+        return applied;
+    }
+
+    // Stores each correlated result under every key that shared its request; anything else is rejected.
+    private int ApplyBatch(Catalog catalog, ReceivedDrafts received, List<string> rejections)
+    {
+        if (received.Batch is not { } batch)
+        {
+            return 0;
+        }
+
+        var seen = new HashSet<(string Key, string Locale)>();
+        var applied = 0;
+        var generatedAt = _clock.UtcNow;
+
+        foreach (var result in batch.Items)
         {
             if (string.IsNullOrWhiteSpace(result.Key) || string.IsNullOrWhiteSpace(result.TargetLocale))
             {
@@ -262,7 +317,7 @@ public sealed class RequestTranslationDraftsUseCase
             }
 
             var pair = (result.Key, result.TargetLocale);
-            if (!sharedKeys.TryGetValue(pair, out var keys))
+            if (!received.SharedKeys.TryGetValue(pair, out var keys))
             {
                 rejections.Add($"Rejected unexpected draft for '{result.Key}' ({result.TargetLocale}).");
                 continue;
@@ -288,7 +343,7 @@ public sealed class RequestTranslationDraftsUseCase
                     Locale = result.TargetLocale,
                     Text = result.Text,
                     Origin = TranslationOrigin.Model,
-                    ProviderName = batch!.ProviderName,
+                    ProviderName = batch.ProviderName,
                     ModelName = batch.ModelName,
                     GeneratedAtUtc = generatedAt
                 }, rejections))
@@ -298,13 +353,7 @@ public sealed class RequestTranslationDraftsUseCase
             }
         }
 
-        return UseCaseResult<RequestTranslationDraftsOutcome>.Success(new RequestTranslationDraftsOutcome
-        {
-            RequestedCount = received.RequestedCount,
-            AppliedCount = applied,
-            ReusedCount = reused,
-            RejectionMessages = rejections
-        });
+        return applied;
     }
 
     // The first Approved translation in key order stands for each set of identical inputs.
@@ -337,14 +386,4 @@ public sealed class RequestTranslationDraftsUseCase
 
         return result.Succeeded;
     }
-
-    private static DraftConstraintHints MapConstraints(EntryConstraints constraints) =>
-        new()
-        {
-            MaxGraphemes = constraints.MaxGraphemes,
-            MaxUtf8Bytes = constraints.MaxUtf8Bytes,
-            MaxLines = constraints.MaxLines,
-            RequiredTerms = constraints.RequiredTerms,
-            ForbiddenTerms = constraints.ForbiddenTerms
-        };
 }

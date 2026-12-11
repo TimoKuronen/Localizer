@@ -8,15 +8,11 @@ namespace Localizer.Application.UseCases;
 
 public sealed record ExportDraftPreviewOutcome
 {
-    public required bool Succeeded { get; init; }
+    public required UseCaseResult Result { get; init; }
 
     public required DraftPreviewReport Report { get; init; }
 
     public required IReadOnlyList<string> WrittenFiles { get; init; }
-
-    public string? ErrorCode { get; init; }
-
-    public string? ErrorMessage { get; init; }
 }
 
 /// <summary>
@@ -51,7 +47,7 @@ public sealed class ExportDraftPreviewUseCase
 
             return new ExportDraftPreviewOutcome
             {
-                Succeeded = true,
+                Result = UseCaseResult.Success(),
                 Report = report,
                 WrittenFiles = writtenFiles
             };
@@ -149,10 +145,8 @@ public sealed class ExportDraftPreviewUseCase
     private static ExportDraftPreviewOutcome Failure(DraftPreviewReport report, string code, string message) =>
         new()
         {
-            Succeeded = false,
+            Result = UseCaseResult.Failure(code, message),
             Report = report,
-            WrittenFiles = [],
-            ErrorCode = code,
-            ErrorMessage = message
+            WrittenFiles = []
         };
 }
