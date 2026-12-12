@@ -1,4 +1,5 @@
 using System.Text;
+using Localizer.Application.Export;
 using Localizer.Core.Catalogs;
 using Localizer.Core.Identity;
 using Localizer.Core.Lifecycle;
@@ -16,7 +17,7 @@ public sealed class CompactLocaleJsonExporterTests
         var outputDirectory = TempDirectory.Create("localizer-export-tests");
         var exporter = new CompactLocaleJsonExporter();
 
-        var written = await exporter.ExportAsync(outputDirectory, catalog);
+        var written = await exporter.ExportAsync(outputDirectory, ApprovedLocaleTexts.From(catalog));
 
         Assert.That(written, Is.EqualTo(new[]
         {
@@ -53,7 +54,7 @@ public sealed class CompactLocaleJsonExporterTests
         catalog.ReplaceEntry(draftEntry with { Translations = translations });
 
         var outputDirectory = TempDirectory.Create("localizer-export-tests");
-        await new CompactLocaleJsonExporter().ExportAsync(outputDirectory, catalog);
+        await new CompactLocaleJsonExporter().ExportAsync(outputDirectory, ApprovedLocaleTexts.From(catalog));
 
         var esJson = await File.ReadAllTextAsync(Path.Combine(outputDirectory, "es.json"), Encoding.UTF8);
         Assert.That(esJson, Is.EqualTo("{\"score_label\":\"Puntos: {0}\"}\n"));

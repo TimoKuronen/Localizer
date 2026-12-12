@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using Localizer.Application.Persistence;
 using Localizer.Core.Identity;
+using Localizer.Infrastructure.Files;
 
 namespace Localizer.Infrastructure.Export;
 
@@ -69,44 +70,6 @@ internal static class LocaleJsonFileWriter
             json += '\n';
         }
 
-        var bytes = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(json);
-        var tempPath = path + ".tmp";
-
-        try
-        {
-            Directory.CreateDirectory(directory);
-            await File.WriteAllBytesAsync(tempPath, bytes, cancellationToken).ConfigureAwait(false);
-
-            if (File.Exists(path))
-            {
-                File.Replace(tempPath, path, destinationBackupFileName: null, ignoreMetadataErrors: true);
-            }
-            else
-            {
-                File.Move(tempPath, path);
-            }
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            TryDeleteFile(tempPath);
-            throw;
-        }
-    }
-
-    private static void TryDeleteFile(string path)
-    {
-        try
-        {
-            if (File.Exists(path))
-            {
-                File.Delete(path);
-            }
-        }
-        catch (IOException)
-        {
-        }
-        catch (UnauthorizedAccessException)
-        {
-        }
+        await SafeFileWriter.WriteTextAsync(path, json, cancellationToken).ConfigureAwait(false);
     }
 }

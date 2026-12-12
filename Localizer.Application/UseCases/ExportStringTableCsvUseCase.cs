@@ -30,7 +30,7 @@ public sealed class ExportStringTableCsvUseCase
 
         try
         {
-            await _exporter.ExportAsync(path, catalog, cancellationToken).ConfigureAwait(false);
+            await _exporter.ExportAsync(path, catalog, ApprovedLocaleTexts.From(catalog), cancellationToken).ConfigureAwait(false);
             return new ExportStringTableCsvOutcome
             {
                 Result = UseCaseResult.Success(),

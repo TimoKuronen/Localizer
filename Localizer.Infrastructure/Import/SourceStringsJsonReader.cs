@@ -6,6 +6,7 @@ using Localizer.Core.Catalogs;
 using Localizer.Core.Errors;
 using Localizer.Core.Identity;
 using Localizer.Core.Syntax;
+using Localizer.Infrastructure.Files;
 using Localizer.Infrastructure.Persistence.Json;
 
 namespace Localizer.Infrastructure.Import;
@@ -26,10 +27,10 @@ public sealed class SourceStringsJsonReader : ISourceStringsReader
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
 
-        byte[] bytes;
+        string text;
         try
         {
-            bytes = await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false);
+            text = await StrictTextFile.ReadAllTextAsync(path, "Source strings file", cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -39,21 +40,14 @@ public sealed class SourceStringsJsonReader : ISourceStringsReader
                 exception);
         }
 
-        if (bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
-        {
-            throw new CatalogPersistenceException(
-                CatalogPersistenceErrorCodes.ByteOrderMarkPresent,
-                "Source strings file must be UTF-8 without a byte order mark.");
-        }
-
-        return Map(Deserialize(bytes));
+        return Map(Deserialize(text));
     }
 
-    private static SourceStringsDocumentDto Deserialize(byte[] bytes)
+    private static SourceStringsDocumentDto Deserialize(string text)
     {
         try
         {
-            return JsonSerializer.Deserialize<SourceStringsDocumentDto>(bytes, SerializerOptions)
+            return JsonSerializer.Deserialize<SourceStringsDocumentDto>(text, SerializerOptions)
                    ?? throw Malformed("Source strings document was empty.");
         }
         catch (JsonException exception)

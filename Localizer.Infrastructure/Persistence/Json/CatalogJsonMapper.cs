@@ -102,7 +102,13 @@ public sealed class CatalogJsonMapper
         {
             foreach (var pair in entryDto.Translations.OrderBy(pair => pair.Key, StringComparer.Ordinal))
             {
-                translations[Locale.Create(pair.Key)] = MapTranslation(pair.Value);
+                var locale = Locale.Create(pair.Key);
+                if (!translations.TryAdd(locale, MapTranslation(pair.Value)))
+                {
+                    throw new CatalogPersistenceException(
+                        CatalogPersistenceErrorCodes.MapFailed,
+                        $"Entry '{entryDto.Key}' has more than one translation for locale '{locale.Value}'.");
+                }
             }
         }
 
