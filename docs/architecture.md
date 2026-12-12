@@ -50,7 +50,8 @@ Infrastructure implements application ports:
 - Transactional JSON catalog storage.
 - Transactional project-folder settings JSON storage.
 - Transactional draft model preference JSON storage.
-- Local model HTTP integration (Ollama).
+- Local model HTTP integration (Ollama), split into the HTTP client, the model catalog that lists chat-capable models and chooses one, and the draft provider.
+- One safe file writer and one strict text reader shared by every store, exporter and reader. Exporters receive prepared per-locale texts from the export use cases instead of filtering Approved text themselves.
 - Compact locale JSON exporter, draft preview writer, source strings JSON reader, and the Unity Localization String Table CSV reader and exporter, which implement the engine-neutral string table CSV ports. The Unity-specific headers and the `unity` external id namespace live here; the merge use case takes the namespace from the document the reader returns.
 - Provider response parsing and prompt construction, kept in separate types from the HTTP client.
 

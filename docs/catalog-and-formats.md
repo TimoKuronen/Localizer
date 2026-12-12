@@ -348,15 +348,16 @@ Other engine formats are separate importers and exporters, not extensions of thi
 
 ## Save safety
 
-Catalog persistence uses a safe replacement sequence:
+Every file the system writes (catalog, settings, exports, draft previews) goes through one replacement sequence:
 
-1. Serialize and validate the complete new document.
-2. Write it to a temporary file in the destination directory.
-3. Flush and close the temporary file.
-4. Replace the destination atomically where supported.
-5. Preserve or report recovery information if replacement fails.
+1. Serialize the complete new document in memory.
+2. Write it to a temporary file beside the destination.
+3. Replace the destination with the temporary file, or move it into place when no destination exists.
+4. Remove the temporary file when the write fails or is cancelled.
 
-The authoritative file is never updated partially in place.
+The destination is never updated partially in place. The sequence does not flush to disk before the replace and keeps no backup copy.
+
+Every file the system reads as text must be UTF-8 without a byte order mark. A file with a byte order mark or invalid UTF-8 bytes is rejected instead of being decoded with replacement characters. A catalog whose entry holds two translations whose locales normalize to the same tag (`pt-br` and `pt-BR`) is rejected on load.
 
 ## Format evolution
 

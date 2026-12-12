@@ -655,7 +655,7 @@ public sealed class ExportCatalogUseCaseTests
 
         public Task<IReadOnlyList<string>> ExportAsync(
             string outputDirectory,
-            Catalog catalog,
+            IReadOnlyList<Localizer.Application.Export.LocaleTexts> texts,
             CancellationToken cancellationToken = default)
         {
             CallCount++;

@@ -4,17 +4,22 @@ using Localizer.Application.Import;
 using Localizer.Application.Persistence;
 using Localizer.Core.Catalogs;
 using Localizer.Core.Identity;
-using Localizer.Core.Lifecycle;
+using Localizer.Infrastructure.Files;
 using Localizer.Infrastructure.Import;
 
 namespace Localizer.Infrastructure.Export;
 
 public sealed class UnityCsvExporter : IStringTableCsvExporter
 {
-    public async Task ExportAsync(string path, Catalog catalog, CancellationToken cancellationToken = default)
+    public async Task ExportAsync(
+        string path,
+        Catalog catalog,
+        IReadOnlyList<LocaleTexts> approvedTexts,
+        CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentNullException.ThrowIfNull(catalog);
+        ArgumentNullException.ThrowIfNull(approvedTexts);
 
         var directory = Path.GetDirectoryName(path);
         if (string.IsNullOrEmpty(directory))
@@ -24,6 +29,9 @@ public sealed class UnityCsvExporter : IStringTableCsvExporter
                 $"Unity CSV path '{path}' does not include a directory.");
         }
 
+        var textsByLocale = approvedTexts.ToDictionary(
+            texts => texts.Locale,
+            texts => texts.Texts.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal));
         var builder = new StringBuilder();
         var headers = new List<string> { "Key", "Id", UnityCsvParser.FormatHeader(catalog.SourceLocale.Value, isSourceLocale: true) };
         headers.AddRange(catalog.RequiredLocales.Select(locale => UnityCsvParser.FormatHeader(locale.Value, isSourceLocale: false)));
@@ -43,32 +51,21 @@ public sealed class UnityCsvExporter : IStringTableCsvExporter
 
             foreach (var locale in catalog.RequiredLocales)
             {
-                fields.Add(GetExportTranslationText(catalog, entry, locale));
+                fields.Add(
+                    textsByLocale.TryGetValue(locale, out var texts) && texts.TryGetValue(entry.Key.Value, out var text)
+                        ? text
+                        : string.Empty);
             }
 
             AppendRecord(builder, fields);
         }
 
-        var bytes = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(builder.ToString());
-        var tempPath = path + ".tmp";
-
         try
         {
-            Directory.CreateDirectory(directory);
-            await File.WriteAllBytesAsync(tempPath, bytes, cancellationToken).ConfigureAwait(false);
-
-            if (File.Exists(path))
-            {
-                File.Replace(tempPath, path, destinationBackupFileName: null, ignoreMetadataErrors: true);
-            }
-            else
-            {
-                File.Move(tempPath, path);
-            }
+            await SafeFileWriter.WriteTextAsync(path, builder.ToString(), cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            TryDeleteFile(tempPath);
             throw new CatalogPersistenceException(
                 CatalogPersistenceErrorCodes.IoFailed,
                 $"Failed to export Unity CSV file '{path}'.",
@@ -78,33 +75,4 @@ public sealed class UnityCsvExporter : IStringTableCsvExporter
 
     private static void AppendRecord(StringBuilder builder, IEnumerable<string> fields) =>
         builder.AppendJoin(',', fields.Select(UnityCsvParser.EscapeField)).Append('\n');
-
-    private static string GetExportTranslationText(Catalog catalog, CatalogEntry entry, Locale locale)
-    {
-        if (catalog.GetEffectiveStatus(entry, locale) != TranslationEffectiveStatus.Approved)
-        {
-            return string.Empty;
-        }
-
-        return entry.Translations.TryGetValue(locale, out var translation)
-            ? translation.Text
-            : string.Empty;
-    }
-
-    private static void TryDeleteFile(string path)
-    {
-        try
-        {
-            if (File.Exists(path))
-            {
-                File.Delete(path);
-            }
-        }
-        catch (IOException)
-        {
-        }
-        catch (UnauthorizedAccessException)
-        {
-        }
-    }
 }

@@ -1,5 +1,5 @@
-using System.Text;
 using System.Text.Json;
+using Localizer.Infrastructure.Files;
 
 namespace Localizer.Desktop.Services;
 
@@ -85,14 +85,10 @@ public sealed class PickerLocations
     private void Save(Dictionary<string, string> folders)
     {
         var json = JsonSerializer.Serialize(new PickerLocationsDocument { Folders = folders }, SerializerOptions) + "\n";
-        var bytes = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(json);
-        var tempPath = _settingsPath + ".tmp";
 
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(_settingsPath)!);
-            File.WriteAllBytes(tempPath, bytes);
-            File.Move(tempPath, _settingsPath, overwrite: true);
+            SafeFileWriter.WriteText(_settingsPath, json);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

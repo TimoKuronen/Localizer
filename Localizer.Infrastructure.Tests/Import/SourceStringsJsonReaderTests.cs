@@ -1,3 +1,4 @@
+using Localizer.Application.Export;
 using Localizer.Application.Import;
 using Localizer.Application.Persistence;
 using Localizer.Application.UseCases;
@@ -135,7 +136,7 @@ public sealed class SourceStringsJsonReaderTests
         });
 
         var outputDirectory = TempDirectory.Create("localizer-source-strings-tests");
-        await new CompactLocaleJsonExporter().ExportAsync(outputDirectory, catalog);
+        await new CompactLocaleJsonExporter().ExportAsync(outputDirectory, ApprovedLocaleTexts.From(catalog));
 
         var fiJson = await File.ReadAllTextAsync(Path.Combine(outputDirectory, "fi.json"));
         Assert.That(fiJson, Is.EqualTo("{\"items.count.other\":\"{0} kohdetta\"}\n"));

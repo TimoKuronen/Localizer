@@ -1,3 +1,4 @@
+using Localizer.Application.Export;
 using Localizer.Application.Project;
 using Localizer.Infrastructure.Export;
 using Localizer.Infrastructure.Persistence.Json;
@@ -12,7 +13,11 @@ public sealed class LineEndingTests
 
     [Test]
     public Task StringTableCsv_UsesLineFeeds() =>
-        AssertLineFeedsAsync(path => new UnityCsvExporter().ExportAsync(path, CatalogTestData.CreateSampleCatalog()));
+        AssertLineFeedsAsync(path =>
+        {
+            var catalog = CatalogTestData.CreateSampleCatalog();
+            return new UnityCsvExporter().ExportAsync(path, catalog, ApprovedLocaleTexts.From(catalog));
+        });
 
     [Test]
     public Task DraftModelSettings_UseLineFeeds() =>

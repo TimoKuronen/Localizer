@@ -1,3 +1,4 @@
+using Localizer.Application.Export;
 using Localizer.Application.Import;
 using Localizer.Application.UseCases;
 using Localizer.Core.Catalogs;
@@ -172,7 +173,7 @@ public sealed class UnityCsvBridgeIntegrationTests
         });
 
         var exportPath = Path.Combine(TempDirectory.Create("localizer-unity-csv-tests"), "ui-export.csv");
-        await new UnityCsvExporter().ExportAsync(exportPath, catalog);
+        await new UnityCsvExporter().ExportAsync(exportPath, catalog, ApprovedLocaleTexts.From(catalog));
 
         var bytes = await File.ReadAllBytesAsync(exportPath);
         var csv = System.Text.Encoding.UTF8.GetString(bytes);

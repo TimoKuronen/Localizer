@@ -45,7 +45,7 @@ public sealed class ExportCatalogUseCase
         try
         {
             var writtenFiles = await _exporter
-                .ExportAsync(outputDirectory, catalog, cancellationToken)
+                .ExportAsync(outputDirectory, ApprovedLocaleTexts.From(catalog), cancellationToken)
                 .ConfigureAwait(false);
 
             return new ExportCatalogOutcome

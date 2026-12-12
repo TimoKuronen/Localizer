@@ -34,8 +34,10 @@ public static class AppComposition
         };
         var draftModelPath = Path.Combine(WorkspaceStorage.EnsureDirectory(), "draft-model.json");
         var draftModelPreference = new JsonDraftModelPreferenceStore(draftModelPath);
-        var draftProvider = new OllamaTranslationDraftProvider(httpClient, ollamaOptions, draftModelPreference);
-        var draftModels = new DraftModelSettings(draftProvider, draftModelPreference, ollamaOptions.ModelName);
+        var ollamaClient = new OllamaClient(httpClient, ollamaOptions);
+        var modelCatalog = new OllamaModelCatalog(ollamaClient, ollamaOptions, draftModelPreference);
+        var draftProvider = new OllamaTranslationDraftProvider(ollamaClient, modelCatalog);
+        var draftModels = new DraftModelSettings(modelCatalog, draftModelPreference, ollamaOptions.ModelName);
         var clock = new SystemClock();
 
         var getWorkQueue = new GetWorkQueueUseCase();

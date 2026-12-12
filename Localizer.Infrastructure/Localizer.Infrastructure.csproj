@@ -7,6 +7,7 @@
 
     <ItemGroup>
       <InternalsVisibleTo Include="Localizer.Infrastructure.Tests" />
+      <InternalsVisibleTo Include="Localizer.Desktop" />
     </ItemGroup>
 
 </Project>

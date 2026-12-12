@@ -1,7 +1,7 @@
-using System.Text;
 using System.Text.Json;
 using Localizer.Application.Persistence;
 using Localizer.Core.Catalogs;
+using Localizer.Infrastructure.Files;
 
 namespace Localizer.Infrastructure.Persistence.Json;
 
@@ -16,13 +16,12 @@ public sealed class JsonCatalogStore : ICatalogStore
 
         try
         {
-            var bytes = await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false);
-            EnsureNoByteOrderMark(bytes);
+            var text = await StrictTextFile.ReadAllTextAsync(path, "Catalog JSON", cancellationToken).ConfigureAwait(false);
 
             CatalogDocumentDto document;
             try
             {
-                document = JsonSerializer.Deserialize<CatalogDocumentDto>(bytes, _serializerOptions)
+                document = JsonSerializer.Deserialize<CatalogDocumentDto>(text, _serializerOptions)
                            ?? throw new CatalogPersistenceException(
                                CatalogPersistenceErrorCodes.Malformed,
                                "Catalog JSON document was empty.");
@@ -40,7 +39,6 @@ public sealed class JsonCatalogStore : ICatalogStore
                 || string.IsNullOrWhiteSpace(document.SourceLocale))
             {
                 var fileName = Path.GetFileName(path);
-                var text = Encoding.UTF8.GetString(bytes);
                 if (string.Equals(fileName, "project-folders.json", StringComparison.OrdinalIgnoreCase)
                     || text.Contains("\"bindings\"", StringComparison.Ordinal))
                 {
@@ -89,61 +87,16 @@ public sealed class JsonCatalogStore : ICatalogStore
             json += '\n';
         }
 
-        var bytes = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(json);
-        var tempPath = path + ".tmp";
-
         try
         {
-            Directory.CreateDirectory(directory);
-            await File.WriteAllBytesAsync(tempPath, bytes, cancellationToken).ConfigureAwait(false);
-
-            if (File.Exists(path))
-            {
-                File.Replace(tempPath, path, destinationBackupFileName: null, ignoreMetadataErrors: true);
-            }
-            else
-            {
-                File.Move(tempPath, path);
-            }
-        }
-        catch (CatalogPersistenceException)
-        {
-            throw;
+            await SafeFileWriter.WriteTextAsync(path, json, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            TryDeleteFile(tempPath);
             throw new CatalogPersistenceException(
                 CatalogPersistenceErrorCodes.IoFailed,
                 $"Failed to save catalog file '{path}'.",
                 exception);
-        }
-    }
-
-    private static void EnsureNoByteOrderMark(ReadOnlySpan<byte> bytes)
-    {
-        if (bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
-        {
-            throw new CatalogPersistenceException(
-                CatalogPersistenceErrorCodes.ByteOrderMarkPresent,
-                "Catalog JSON must be UTF-8 without a byte order mark.");
-        }
-    }
-
-    private static void TryDeleteFile(string path)
-    {
-        try
-        {
-            if (File.Exists(path))
-            {
-                File.Delete(path);
-            }
-        }
-        catch (IOException)
-        {
-        }
-        catch (UnauthorizedAccessException)
-        {
         }
     }
 }

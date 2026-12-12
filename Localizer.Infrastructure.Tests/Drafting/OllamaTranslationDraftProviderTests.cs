@@ -24,7 +24,7 @@ public sealed class OllamaTranslationDraftProviderTests
     [TestCase("  ")]
     public void ResolveModelName_UsesSoleChatModelWhenNoneConfigured(string? configured)
     {
-        var resolved = OllamaTranslationDraftProvider.ResolveModelName(configured, ["qwen3.5:4b"]);
+        var resolved = OllamaModelCatalog.ResolveModelName(configured, ["qwen3.5:4b"]);
 
         Assert.That(resolved, Is.EqualTo("qwen3.5:4b"));
     }
@@ -33,7 +33,7 @@ public sealed class OllamaTranslationDraftProviderTests
     public void ResolveModelName_FailsWhenNoneConfiguredAmongMany()
     {
         Assert.That(
-            () => OllamaTranslationDraftProvider.ResolveModelName(null, ["qwen3.5:4b", "mistral:latest"]),
+            () => OllamaModelCatalog.ResolveModelName(null, ["qwen3.5:4b", "mistral:latest"]),
             Throws.InvalidOperationException.With.Message.Contains("LOCALIZER_OLLAMA_MODEL")
                 .And.Message.Contains("qwen3.5:4b, mistral:latest"));
     }
@@ -42,14 +42,14 @@ public sealed class OllamaTranslationDraftProviderTests
     public void ResolveModelName_FailsWhenNoChatModels()
     {
         Assert.That(
-            () => OllamaTranslationDraftProvider.ResolveModelName("qwen3.5:4b", []),
+            () => OllamaModelCatalog.ResolveModelName("qwen3.5:4b", []),
             Throws.InvalidOperationException.With.Message.Contains("No chat-capable"));
     }
 
     [Test]
     public void ResolveModelName_ResolvesUntaggedNameToLatest()
     {
-        var resolved = OllamaTranslationDraftProvider.ResolveModelName(
+        var resolved = OllamaModelCatalog.ResolveModelName(
             "llama3.2",
             ["llama3.2:1b", "qwen3.5:4b", "llama3.2:latest"]);
 
@@ -59,7 +59,7 @@ public sealed class OllamaTranslationDraftProviderTests
     [Test]
     public void ResolveModelName_ResolvesUntaggedNameToSoleTag()
     {
-        var resolved = OllamaTranslationDraftProvider.ResolveModelName("qwen3.5", ["qwen3.5:4b", "mistral:latest"]);
+        var resolved = OllamaModelCatalog.ResolveModelName("qwen3.5", ["qwen3.5:4b", "mistral:latest"]);
 
         Assert.That(resolved, Is.EqualTo("qwen3.5:4b"));
     }
@@ -68,7 +68,7 @@ public sealed class OllamaTranslationDraftProviderTests
     public void ResolveModelName_FailsWhenUntaggedNameIsAmbiguous()
     {
         Assert.That(
-            () => OllamaTranslationDraftProvider.ResolveModelName("qwen3.5", ["qwen3.5:4b", "qwen3.5:9b"]),
+            () => OllamaModelCatalog.ResolveModelName("qwen3.5", ["qwen3.5:4b", "qwen3.5:9b"]),
             Throws.InvalidOperationException.With.Message.Contains("LOCALIZER_OLLAMA_MODEL"));
     }
 
@@ -76,7 +76,7 @@ public sealed class OllamaTranslationDraftProviderTests
     public void ResolveModelName_DoesNotSubstituteAnotherTag()
     {
         Assert.That(
-            () => OllamaTranslationDraftProvider.ResolveModelName("qwen3.5:9b", ["qwen3.5:4b"]),
+            () => OllamaModelCatalog.ResolveModelName("qwen3.5:9b", ["qwen3.5:4b"]),
             Throws.InvalidOperationException.With.Message.Contains("qwen3.5:9b"));
     }
 
@@ -84,7 +84,7 @@ public sealed class OllamaTranslationDraftProviderTests
     public void ResolveModelName_DoesNotSubstituteSoleModelForConfiguredModel()
     {
         Assert.That(
-            () => OllamaTranslationDraftProvider.ResolveModelName("llama3.2", ["qwen3.5:4b"]),
+            () => OllamaModelCatalog.ResolveModelName("llama3.2", ["qwen3.5:4b"]),
             Throws.InvalidOperationException.With.Message.Contains("llama3.2"));
     }
 
@@ -151,7 +151,7 @@ public sealed class OllamaTranslationDraftProviderTests
     {
         using var handler = new FakeOllamaHandler(ChatAndEmbeddingTags, _ => Reply(HttpStatusCode.OK, DraftReply));
 
-        var models = await CreateProvider(handler).ListChatModelsAsync();
+        var models = await CreateCatalog(handler).ListChatModelsAsync();
 
         Assert.That(models, Is.EqualTo(new[] { "qwen3.5:4b" }));
     }
@@ -288,16 +288,28 @@ public sealed class OllamaTranslationDraftProviderTests
         string? model = null,
         IDraftModelPreference? preference = null)
     {
+        var (client, options) = CreateClient(handler, model);
+        return new OllamaTranslationDraftProvider(client, new OllamaModelCatalog(client, options, preference));
+    }
+
+    private static OllamaModelCatalog CreateCatalog(HttpMessageHandler handler)
+    {
+        var (client, options) = CreateClient(handler, null);
+        return new OllamaModelCatalog(client, options);
+    }
+
+    private static (OllamaClient Client, OllamaDraftProviderOptions Options) CreateClient(
+        HttpMessageHandler handler,
+        string? model)
+    {
         var options = new OllamaDraftProviderOptions
         {
             BaseAddress = new Uri("http://ollama.test/"),
             ModelName = model
         };
 
-        return new OllamaTranslationDraftProvider(
-            new HttpClient(handler, disposeHandler: false) { BaseAddress = options.BaseAddress },
-            options,
-            preference);
+        var httpClient = new HttpClient(handler, disposeHandler: false) { BaseAddress = options.BaseAddress };
+        return (new OllamaClient(httpClient, options), options);
     }
 
     private sealed class FixedPreference(string? modelName) : IDraftModelPreference

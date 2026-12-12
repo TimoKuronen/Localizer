@@ -1,6 +1,6 @@
-using System.Text;
 using System.Text.Json;
 using Localizer.Application.Persistence;
+using Localizer.Infrastructure.Files;
 
 namespace Localizer.Infrastructure.Persistence.Json;
 
@@ -31,14 +31,14 @@ internal static class JsonSettingsFile
 
         try
         {
-            var bytes = await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false);
-            if (bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble))
-            {
-                throw new SettingsStoreException(
-                    $"Settings file '{path}' must be UTF-8 without a byte order mark.");
-            }
-
-            return JsonSerializer.Deserialize<T>(bytes, SerializerOptions);
+            var text = await StrictTextFile
+                .ReadAllTextAsync(path, $"Settings file '{path}'", cancellationToken)
+                .ConfigureAwait(false);
+            return JsonSerializer.Deserialize<T>(text, SerializerOptions);
+        }
+        catch (CatalogPersistenceException exception)
+        {
+            throw new SettingsStoreException(exception.Message, exception);
         }
         catch (JsonException exception)
         {
@@ -62,36 +62,13 @@ internal static class JsonSettingsFile
         }
 
         var json = JsonSerializer.Serialize(document, SerializerOptions) + "\n";
-        var bytes = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(json);
-        var tempPath = path + ".tmp";
-
         try
         {
-            Directory.CreateDirectory(directory);
-            await File.WriteAllBytesAsync(tempPath, bytes, cancellationToken).ConfigureAwait(false);
-            File.Move(tempPath, path, overwrite: true);
-        }
-        catch (Exception exception)
-        {
-            TryDeleteFile(tempPath);
-            if (exception is IOException or UnauthorizedAccessException)
-            {
-                throw new SettingsStoreException($"Failed to write settings file '{path}'.", exception);
-            }
-
-            throw;
-        }
-    }
-
-    private static void TryDeleteFile(string path)
-    {
-        try
-        {
-            File.Delete(path);
+            await SafeFileWriter.WriteTextAsync(path, json, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            // The original failure matters more than a leftover temporary file.
+            throw new SettingsStoreException($"Failed to write settings file '{path}'.", exception);
         }
     }
 }
