@@ -36,13 +36,13 @@ public partial class MainViewModel
         await RunIoAsync(async token =>
         {
             var outcome = await _session.ExportAsync(directory, token).ConfigureAwait(true);
-            if (!outcome.Succeeded)
+            if (!outcome.Result.Succeeded)
             {
                 ReplaceDiagnostics(outcome.Validation.Diagnostics);
 
-                var message = string.IsNullOrWhiteSpace(outcome.ErrorCode)
-                    ? outcome.ErrorMessage ?? "Export failed."
-                    : $"{outcome.ErrorCode}: {outcome.ErrorMessage}";
+                var message = string.IsNullOrWhiteSpace(outcome.Result.ErrorCode)
+                    ? outcome.Result.ErrorMessage ?? "Export failed."
+                    : $"{outcome.Result.ErrorCode}: {outcome.Result.ErrorMessage}";
                 if (outcome.Validation.Diagnostics.Count > 0)
                 {
                     message += $"{Environment.NewLine}{Environment.NewLine}See diagnostics panel for {outcome.Validation.Diagnostics.Count} finding(s).";
@@ -77,11 +77,11 @@ public partial class MainViewModel
         await RunIoAsync(async token =>
         {
             var outcome = await _session.ExportDraftPreviewAsync(directory, token).ConfigureAwait(true);
-            if (!outcome.Succeeded)
+            if (!outcome.Result.Succeeded)
             {
-                var message = string.IsNullOrWhiteSpace(outcome.ErrorCode)
-                    ? outcome.ErrorMessage ?? "Draft preview failed."
-                    : $"{outcome.ErrorCode}: {outcome.ErrorMessage}";
+                var message = string.IsNullOrWhiteSpace(outcome.Result.ErrorCode)
+                    ? outcome.Result.ErrorMessage ?? "Draft preview failed."
+                    : $"{outcome.Result.ErrorCode}: {outcome.Result.ErrorMessage}";
                 await _dialogs.ShowMessageAsync("Draft preview failed", message).ConfigureAwait(true);
                 return;
             }

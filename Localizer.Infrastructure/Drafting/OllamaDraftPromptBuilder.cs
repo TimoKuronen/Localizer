@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Localizer.Application.Drafting;
+using Localizer.Core.Catalogs;
 
 namespace Localizer.Infrastructure.Drafting;
 
@@ -84,7 +85,7 @@ internal static class OllamaDraftPromptBuilder
         return builder.ToString();
     }
 
-    private static void AppendConstraints(StringBuilder builder, DraftConstraintHints constraints)
+    private static void AppendConstraints(StringBuilder builder, EntryConstraints constraints)
     {
         var hasConstraints =
             constraints.MaxGraphemes is not null

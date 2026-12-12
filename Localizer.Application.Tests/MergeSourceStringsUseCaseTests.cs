@@ -32,7 +32,7 @@ public sealed class MergeSourceStringsUseCaseTests
         var entry = catalog.Entries[EntryKey.Create("settings.title")];
         Assert.Multiple(() =>
         {
-            Assert.That(outcome.Succeeded, Is.True);
+            Assert.That(outcome.Result.Succeeded, Is.True);
             Assert.That(outcome.AddedCount, Is.EqualTo(1));
             Assert.That(entry.Category, Is.EqualTo("ui"));
             Assert.That(entry.DeveloperNotes, Is.EqualTo("Window heading."));
@@ -229,8 +229,8 @@ public sealed class MergeSourceStringsUseCaseTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(outcome.Succeeded, Is.False);
-            Assert.That(outcome.ErrorCode, Is.EqualTo(UseCaseErrorCodes.ImportLocaleMismatch));
+            Assert.That(outcome.Result.Succeeded, Is.False);
+            Assert.That(outcome.Result.ErrorCode, Is.EqualTo(UseCaseErrorCodes.ImportLocaleMismatch));
             Assert.That(catalog.Entries, Is.Empty);
         });
     }

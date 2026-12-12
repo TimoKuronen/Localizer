@@ -1,4 +1,5 @@
 using Localizer.Core.Catalogs;
+using Localizer.Core.Errors;
 using Localizer.Core.Identity;
 using Localizer.Core.Lifecycle;
 
@@ -33,47 +34,21 @@ public sealed class SetTranslationDraftUseCase
             var key = EntryKey.Create(request.Key);
             var locale = Locale.Create(request.Locale);
 
-            if (!catalog.Entries.TryGetValue(key, out var existing))
-            {
-                throw new Core.Errors.DomainValidationException(
-                    UseCaseErrorCodes.EntryNotFound,
-                    $"No entry with key '{request.Key}' exists.");
-            }
-
-            if (!catalog.RequiredLocales.Any(required => required.Value.Equals(locale.Value, StringComparison.Ordinal)))
-            {
-                throw new Core.Errors.DomainValidationException(
-                    UseCaseErrorCodes.LocaleNotRequired,
-                    $"Locale '{locale.Value}' is not a required target locale for this catalog.");
-            }
-
             if (request.Origin == TranslationOrigin.Model
                 && (string.IsNullOrWhiteSpace(request.ProviderName) || string.IsNullOrWhiteSpace(request.ModelName)))
             {
-                throw new Core.Errors.DomainValidationException(
+                throw new DomainValidationException(
                     UseCaseErrorCodes.InvalidArgument,
                     "Model drafts require provider and model names.");
             }
 
-            var fingerprint = catalog.GetCurrentFingerprint(existing);
-            var translations = new Dictionary<Locale, Translation>(existing.Translations)
+            catalog.SetDraft(key, locale, request.Text, new TranslationProvenance
             {
-                [locale] = new Translation
-                {
-                    Text = request.Text,
-                    State = TranslationState.Draft,
-                    BasedOnFingerprint = fingerprint,
-                    Provenance = new TranslationProvenance
-                    {
-                        Origin = request.Origin,
-                        ProviderName = request.Origin == TranslationOrigin.Model ? request.ProviderName : null,
-                        ModelName = request.Origin == TranslationOrigin.Model ? request.ModelName : null,
-                        GeneratedAtUtc = request.GeneratedAtUtc
-                    }
-                }
-            };
-
-            catalog.ReplaceEntry(existing with { Translations = translations });
+                Origin = request.Origin,
+                ProviderName = request.Origin == TranslationOrigin.Model ? request.ProviderName : null,
+                ModelName = request.Origin == TranslationOrigin.Model ? request.ModelName : null,
+                GeneratedAtUtc = request.GeneratedAtUtc
+            });
         });
     }
 }

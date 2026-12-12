@@ -6,13 +6,9 @@ namespace Localizer.Application.UseCases;
 
 public sealed record ExportStringTableCsvOutcome
 {
-    public required bool Succeeded { get; init; }
+    public required UseCaseResult Result { get; init; }
 
     public string? WrittenFilePath { get; init; }
-
-    public string? ErrorCode { get; init; }
-
-    public string? ErrorMessage { get; init; }
 }
 
 public sealed class ExportStringTableCsvUseCase
@@ -37,7 +33,7 @@ public sealed class ExportStringTableCsvUseCase
             await _exporter.ExportAsync(path, catalog, cancellationToken).ConfigureAwait(false);
             return new ExportStringTableCsvOutcome
             {
-                Succeeded = true,
+                Result = UseCaseResult.Success(),
                 WrittenFilePath = path
             };
         }
@@ -45,9 +41,7 @@ public sealed class ExportStringTableCsvUseCase
         {
             return new ExportStringTableCsvOutcome
             {
-                Succeeded = false,
-                ErrorCode = exception.Code,
-                ErrorMessage = exception.Message
+                Result = UseCaseResult.Failure(exception.Code, exception.Message)
             };
         }
     }

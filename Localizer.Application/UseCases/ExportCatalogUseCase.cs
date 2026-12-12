@@ -7,15 +7,11 @@ namespace Localizer.Application.UseCases;
 
 public sealed record ExportCatalogOutcome
 {
-    public required bool Succeeded { get; init; }
+    public required UseCaseResult Result { get; init; }
 
     public required ValidationResult Validation { get; init; }
 
     public required IReadOnlyList<string> WrittenFiles { get; init; }
-
-    public string? ErrorCode { get; init; }
-
-    public string? ErrorMessage { get; init; }
 }
 
 public sealed class ExportCatalogUseCase
@@ -40,11 +36,9 @@ public sealed class ExportCatalogUseCase
         {
             return new ExportCatalogOutcome
             {
-                Succeeded = false,
+                Result = UseCaseResult.Failure(UseCaseErrorCodes.ValidationBlocked, "Export is blocked until all required locales are approved and error-free."),
                 Validation = validation,
-                WrittenFiles = [],
-                ErrorCode = UseCaseErrorCodes.ValidationBlocked,
-                ErrorMessage = "Export is blocked until all required locales are approved and error-free."
+                WrittenFiles = []
             };
         }
 
@@ -56,7 +50,7 @@ public sealed class ExportCatalogUseCase
 
             return new ExportCatalogOutcome
             {
-                Succeeded = true,
+                Result = UseCaseResult.Success(),
                 Validation = validation,
                 WrittenFiles = writtenFiles
             };
@@ -65,22 +59,18 @@ public sealed class ExportCatalogUseCase
         {
             return new ExportCatalogOutcome
             {
-                Succeeded = false,
+                Result = UseCaseResult.Failure(exception.Code, exception.Message),
                 Validation = validation,
-                WrittenFiles = [],
-                ErrorCode = exception.Code,
-                ErrorMessage = exception.Message
+                WrittenFiles = []
             };
         }
         catch (ArgumentException exception)
         {
             return new ExportCatalogOutcome
             {
-                Succeeded = false,
+                Result = UseCaseResult.Failure(UseCaseErrorCodes.InvalidArgument, exception.Message),
                 Validation = validation,
-                WrittenFiles = [],
-                ErrorCode = UseCaseErrorCodes.InvalidArgument,
-                ErrorMessage = exception.Message
+                WrittenFiles = []
             };
         }
     }

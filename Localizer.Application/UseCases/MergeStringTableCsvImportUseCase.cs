@@ -8,17 +8,13 @@ namespace Localizer.Application.UseCases;
 
 public sealed record MergeStringTableCsvImportOutcome
 {
-    public required bool Succeeded { get; init; }
+    public required UseCaseResult Result { get; init; }
 
     public required int AddedCount { get; init; }
 
     public required int UpdatedCount { get; init; }
 
     public required int UnchangedCount { get; init; }
-
-    public string? ErrorCode { get; init; }
-
-    public string? ErrorMessage { get; init; }
 }
 
 /// <summary>
@@ -36,13 +32,10 @@ public sealed class MergeStringTableCsvImportUseCase
         {
             return new MergeStringTableCsvImportOutcome
             {
-                Succeeded = false,
+                Result = UseCaseResult.Failure(UseCaseErrorCodes.ImportLocaleMismatch, $"CSV source locale '{document.SourceLocale}' does not match catalog source locale '{catalog.SourceLocale.Value}'."),
                 AddedCount = 0,
                 UpdatedCount = 0,
-                UnchangedCount = 0,
-                ErrorCode = UseCaseErrorCodes.ImportLocaleMismatch,
-                ErrorMessage =
-                    $"CSV source locale '{document.SourceLocale}' does not match catalog source locale '{catalog.SourceLocale.Value}'."
+                UnchangedCount = 0
             };
         }
 
@@ -53,13 +46,10 @@ public sealed class MergeStringTableCsvImportUseCase
             {
                 return new MergeStringTableCsvImportOutcome
                 {
-                    Succeeded = false,
+                    Result = UseCaseResult.Failure(UseCaseErrorCodes.ImportLocaleMismatch, $"CSV target locale '{targetLocale}' is not configured as a required locale for this catalog."),
                     AddedCount = 0,
                     UpdatedCount = 0,
-                    UnchangedCount = 0,
-                    ErrorCode = UseCaseErrorCodes.ImportLocaleMismatch,
-                    ErrorMessage =
-                        $"CSV target locale '{targetLocale}' is not configured as a required locale for this catalog."
+                    UnchangedCount = 0
                 };
             }
         }
@@ -110,7 +100,7 @@ public sealed class MergeStringTableCsvImportUseCase
 
         return new MergeStringTableCsvImportOutcome
         {
-            Succeeded = true,
+            Result = UseCaseResult.Success(),
             AddedCount = merge.AddedCount,
             UpdatedCount = merge.UpdatedCount,
             UnchangedCount = unchanged

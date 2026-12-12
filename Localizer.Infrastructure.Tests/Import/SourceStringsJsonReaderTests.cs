@@ -114,7 +114,7 @@ public sealed class SourceStringsJsonReaderTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(first.Succeeded, Is.True);
+            Assert.That(first.Result.Succeeded, Is.True);
             Assert.That(first.AddedCount, Is.EqualTo(4));
             Assert.That(second.AddedCount, Is.EqualTo(0));
             Assert.That(second.UpdatedCount, Is.EqualTo(0));
@@ -157,8 +157,8 @@ public sealed class SourceStringsJsonReaderTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(outcome.Succeeded, Is.False);
-            Assert.That(outcome.ErrorCode, Is.EqualTo(CatalogPersistenceErrorCodes.Malformed));
+            Assert.That(outcome.Result.Succeeded, Is.False);
+            Assert.That(outcome.Result.ErrorCode, Is.EqualTo(CatalogPersistenceErrorCodes.Malformed));
             Assert.That(catalog.Entries, Is.Empty);
         });
     }

@@ -93,7 +93,7 @@ public sealed class MainViewModelDraftPreviewTests
     {
         var outcome = new ExportDraftPreviewOutcome
         {
-            Succeeded = true,
+            Result = UseCaseResult.Success(),
             WrittenFiles = [],
             Report = new DraftPreviewReport
             {

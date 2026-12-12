@@ -113,6 +113,8 @@ A translation contains:
 
 This avoids contradictory states such as an approved translation also being stored as stale. Approved content remains preserved while the derived status blocks release.
 
+The catalog in Core performs every lifecycle transition: drafting, approval, approval of unchanged Stale text, copying, invalidation, and clearing. It refuses to approve, or to accept as a replacement entry, current Approved text that fails blocking validation. Loading a catalog keeps stored translations as they are, and export validates them.
+
 ## Fingerprints and staleness
 
 The translation input fingerprint must be deterministic and versioned. It includes fields whose change can invalidate a translation:

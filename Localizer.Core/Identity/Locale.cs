@@ -38,7 +38,7 @@ public sealed record Locale
         if (!IsWellFormed(subtags))
         {
             error = new DomainValidationException(
-                "locale.invalid",
+                DomainErrorCodes.LocaleInvalid,
                 $"'{value}' is not a valid locale. Use a BCP 47 tag such as 'en', 'pt-BR' or 'zh-Hant'.");
             return false;
         }

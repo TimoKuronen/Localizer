@@ -541,7 +541,7 @@ public sealed class ExportCatalogUseCaseTests
 
         var outcome = await useCase.ExecuteAsync(catalog, "mem://export");
 
-        Assert.That(outcome.Succeeded, Is.True);
+        Assert.That(outcome.Result.Succeeded, Is.True);
         Assert.That(outcome.Validation.HasBlockingErrors, Is.False);
         Assert.That(outcome.WrittenFiles, Is.EqualTo(new[] { "mem://export/es.json" }));
         Assert.That(exporter.CallCount, Is.EqualTo(1));
@@ -567,8 +567,8 @@ public sealed class ExportCatalogUseCaseTests
         var exporter = new FakeCatalogExporter();
         var outcome = await new ExportCatalogUseCase(exporter).ExecuteAsync(catalog, "mem://export");
 
-        Assert.That(outcome.Succeeded, Is.False);
-        Assert.That(outcome.ErrorCode, Is.EqualTo(UseCaseErrorCodes.ValidationBlocked));
+        Assert.That(outcome.Result.Succeeded, Is.False);
+        Assert.That(outcome.Result.ErrorCode, Is.EqualTo(UseCaseErrorCodes.ValidationBlocked));
         Assert.That(outcome.Validation.HasBlockingErrors, Is.True);
         Assert.That(exporter.CallCount, Is.EqualTo(0));
     }
@@ -586,8 +586,8 @@ public sealed class ExportCatalogUseCaseTests
         var exporter = new FakeCatalogExporter();
         var outcome = await new ExportCatalogUseCase(exporter).ExecuteAsync(catalog, "mem://export");
 
-        Assert.That(outcome.Succeeded, Is.False);
-        Assert.That(outcome.ErrorCode, Is.EqualTo(UseCaseErrorCodes.ValidationBlocked));
+        Assert.That(outcome.Result.Succeeded, Is.False);
+        Assert.That(outcome.Result.ErrorCode, Is.EqualTo(UseCaseErrorCodes.ValidationBlocked));
         Assert.That(exporter.CallCount, Is.EqualTo(0));
     }
 
@@ -601,14 +601,9 @@ public sealed class ExportCatalogUseCaseTests
             requiredLocales: [Locale.Create("es")],
             defaultSyntaxProfile: MessageSyntaxProfile.Composite);
 
-        new AddCatalogEntryUseCase().Execute(catalog, new AddCatalogEntryRequest
-        {
-            Key = "ui.score",
-            SourceText = "Score {0}"
-        });
-
-        var entry = catalog.Entries[EntryKey.Create("ui.score")];
-        catalog.ReplaceEntry(entry with
+        // AddEntry takes stored content as it is, as loading a file does, so export still has to check it.
+        var entry = new CatalogEntry { Key = EntryKey.Create("ui.score"), SourceText = "Score {0}" };
+        catalog.AddEntry(entry with
         {
             Translations = new Dictionary<Locale, Translation>
             {
@@ -625,8 +620,8 @@ public sealed class ExportCatalogUseCaseTests
         var exporter = new FakeCatalogExporter();
         var outcome = await new ExportCatalogUseCase(exporter).ExecuteAsync(catalog, "mem://export");
 
-        Assert.That(outcome.Succeeded, Is.False);
-        Assert.That(outcome.ErrorCode, Is.EqualTo(UseCaseErrorCodes.ValidationBlocked));
+        Assert.That(outcome.Result.Succeeded, Is.False);
+        Assert.That(outcome.Result.ErrorCode, Is.EqualTo(UseCaseErrorCodes.ValidationBlocked));
         Assert.That(exporter.CallCount, Is.EqualTo(0));
     }
 

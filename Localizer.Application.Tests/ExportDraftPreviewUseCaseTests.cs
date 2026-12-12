@@ -33,7 +33,7 @@ public sealed class ExportDraftPreviewUseCaseTests
         var summary = outcome.Report.LocaleSummaries.Single();
         Assert.Multiple(() =>
         {
-            Assert.That(outcome.Succeeded, Is.True);
+            Assert.That(outcome.Result.Succeeded, Is.True);
             Assert.That(writer.Files.Single().Texts.Select(pair => pair.Key), Is.EqualTo(new[] { "a.approved", "b.draft", "c.stale" }));
             Assert.That(writer.Files.Single().Texts.Select(pair => pair.Value), Is.EqualTo(new[] { "Aa", "Bb", "Cc" }));
             Assert.That(summary.ApprovedCount, Is.EqualTo(1));
@@ -97,8 +97,8 @@ public sealed class ExportDraftPreviewUseCaseTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(outcome.Succeeded, Is.False);
-            Assert.That(outcome.ErrorCode, Is.EqualTo(CatalogPersistenceErrorCodes.IoFailed));
+            Assert.That(outcome.Result.Succeeded, Is.False);
+            Assert.That(outcome.Result.ErrorCode, Is.EqualTo(CatalogPersistenceErrorCodes.IoFailed));
             Assert.That(outcome.WrittenFiles, Is.Empty);
         });
     }
