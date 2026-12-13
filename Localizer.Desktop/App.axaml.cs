@@ -17,13 +17,13 @@ public partial class App : Avalonia.Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            var (mainViewModel, dialogs) = AppComposition.Create();
+            var (mainViewModel, dialogOwner) = AppComposition.Create();
             var mainWindow = new MainWindow
             {
                 DataContext = mainViewModel
             };
 
-            dialogs.Attach(mainWindow);
+            dialogOwner.Attach(mainWindow);
             desktop.MainWindow = mainWindow;
 
             // Waits for Opened because a failed open reports through a dialog owned by the window.

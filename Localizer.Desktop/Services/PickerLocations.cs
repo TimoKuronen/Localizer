@@ -8,7 +8,8 @@ public enum PickerKind
     Catalog,
     SourceStrings,
     ExportDirectory,
-    PreviewDirectory
+    PreviewDirectory,
+    ProjectDirectory
 }
 
 /// <summary>

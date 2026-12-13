@@ -6,15 +6,15 @@ namespace Localizer.Desktop.ViewModels;
 
 public partial class MainViewModel
 {
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanRunCatalogCommands))]
     private async Task ConfigureCatalogAsync()
     {
-        if (_session.Catalog is not { } catalog
-            || !CanRunCatalogCommands
-            || !await CommitPendingEditsAsync().ConfigureAwait(true))
+        if (!await CommitPendingEditsAsync().ConfigureAwait(true))
         {
             return;
         }
+
+        var catalog = _session.Catalog!;
 
         var current = new ConfigureCatalogSettingsRequest
         {
@@ -25,7 +25,7 @@ public partial class MainViewModel
             Glossary = catalog.Glossary
         };
 
-        var request = await _dialogs.PromptCatalogSettingsAsync(current).ConfigureAwait(true);
+        var request = await _prompts.PromptCatalogSettingsAsync(current).ConfigureAwait(true);
         if (request is null)
         {
             return;
@@ -40,22 +40,22 @@ public partial class MainViewModel
         var result = _session.ConfigureSettings(request);
         if (!result.Succeeded)
         {
-            await _dialogs.ShowMessageAsync("Catalog settings failed", UseCaseErrorText.Format(result)).ConfigureAwait(true);
+            await _messages.ShowMessageAsync("Catalog settings failed", UseCaseErrorText.Format(result)).ConfigureAwait(true);
             return;
         }
 
         IsDirty = true;
-        RefreshFromCatalog(selectKey: SelectedEntry?.Key);
+        RefreshFromCatalog(selectKey: EntryList.SelectedEntry?.Key);
         RunValidation();
         StatusText = "Updated catalog settings.";
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanChooseDraftModel))]
     private async Task ChooseDraftModelAsync(CancellationToken cancellationToken)
     {
         if (_draftModels.IsFixedByEnvironment)
         {
-            await _dialogs.ShowMessageAsync(
+            await _messages.ShowMessageAsync(
                 "Draft model",
                 $"The draft model is fixed to '{_draftModels.EnvironmentModel}' by LOCALIZER_OLLAMA_MODEL. Unset the variable to choose a model here.").ConfigureAwait(true);
             return;
@@ -68,13 +68,13 @@ public partial class MainViewModel
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            await _dialogs.ShowMessageAsync("Draft model", ex.Message).ConfigureAwait(true);
+            await _messages.ShowMessageAsync("Draft model", ex.Message).ConfigureAwait(true);
             return;
         }
 
         if (models.Count == 0)
         {
-            await _dialogs.ShowMessageAsync(
+            await _messages.ShowMessageAsync(
                 "Draft model",
                 "No chat-capable models are installed on the Ollama server.").ConfigureAwait(true);
             return;
@@ -88,10 +88,10 @@ public partial class MainViewModel
         }
         catch (SettingsStoreException exception)
         {
-            await _dialogs.ShowMessageAsync("Draft model", exception.Message).ConfigureAwait(true);
+            await _messages.ShowMessageAsync("Draft model", exception.Message).ConfigureAwait(true);
         }
 
-        var choice = await _dialogs.PromptDraftModelAsync(models, saved).ConfigureAwait(true);
+        var choice = await _prompts.PromptDraftModelAsync(models, saved).ConfigureAwait(true);
         if (choice is null)
         {
             return;
@@ -103,7 +103,7 @@ public partial class MainViewModel
         }
         catch (SettingsStoreException exception)
         {
-            await _dialogs.ShowMessageAsync("Draft model", exception.Message).ConfigureAwait(true);
+            await _messages.ShowMessageAsync("Draft model", exception.Message).ConfigureAwait(true);
             return;
         }
 

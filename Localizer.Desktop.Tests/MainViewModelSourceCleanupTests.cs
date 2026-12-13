@@ -24,7 +24,7 @@ public sealed class MainViewModelSourceCleanupTests
             Assert.That(checklist.Items.Select(item => item.Id), Is.EqualTo(new[] { "b", "c" }));
             Assert.That(checklist.Items.All(item => item.IsSelected), Is.True);
             Assert.That(checklist.ConfirmIsDefault, Is.False);
-            Assert.That(fixture.ViewModel.Entries.Select(entry => entry.Key), Is.EqualTo(new[] { "a", "c" }));
+            Assert.That(fixture.ViewModel.EntryList.Entries.Select(entry => entry.Key), Is.EqualTo(new[] { "a", "c" }));
         });
     }
 
@@ -36,7 +36,7 @@ public sealed class MainViewModelSourceCleanupTests
         fixture.ViewModel.RemoveEntriesNotInSourceCommand.Execute(null);
         fixture.PumpUntil(() => fixture.Dialogs.Checklists.Count > 0 && !fixture.ViewModel.IsBusy);
 
-        Assert.That(fixture.ViewModel.Entries, Has.Count.EqualTo(3));
+        Assert.That(fixture.ViewModel.EntryList.Entries, Has.Count.EqualTo(3));
         Assert.That(fixture.ViewModel.IsDirty, Is.False);
     }
 

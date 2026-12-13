@@ -5,13 +5,15 @@ namespace Localizer.Desktop.ViewModels;
 
 public partial class MainViewModel
 {
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanRunCatalogCommands))]
     private async Task RemoveEntriesNotInSourceAsync(CancellationToken cancellationToken)
     {
-        if (_session.Catalog is not { } catalog || !await CommitPendingEditsAsync().ConfigureAwait(true))
+        if (!await CommitPendingEditsAsync().ConfigureAwait(true))
         {
             return;
         }
+
+        var catalog = _session.Catalog!;
 
         var path = await PickComparisonPathAsync(cancellationToken).ConfigureAwait(true);
         if (path is null)
@@ -25,7 +27,7 @@ public partial class MainViewModel
             var result = await _session.FindEntriesNotInSourceAsync(path, token).ConfigureAwait(true);
             if (!result.Succeeded)
             {
-                await _dialogs
+                await _messages
                     .ShowMessageAsync("Compare failed", $"{result.ErrorCode}: {result.ErrorMessage}")
                     .ConfigureAwait(true);
                 return;
@@ -45,7 +47,7 @@ public partial class MainViewModel
             return;
         }
 
-        var selected = await _dialogs.PromptChecklistAsync(CreateRemovalChecklist(path, missing)).ConfigureAwait(true);
+        var selected = await _prompts.PromptChecklistAsync(CreateRemovalChecklist(path, missing)).ConfigureAwait(true);
         if (selected is null || selected.Count == 0)
         {
             StatusText = "No entries removed.";
@@ -57,14 +59,14 @@ public partial class MainViewModel
             var removed = _removeEntry.Execute(catalog, key);
             if (!removed.Succeeded)
             {
-                await _dialogs.ShowMessageAsync("Remove entry failed", UseCaseErrorText.Format(removed)).ConfigureAwait(true);
+                await _messages.ShowMessageAsync("Remove entry failed", UseCaseErrorText.Format(removed)).ConfigureAwait(true);
                 break;
             }
 
             IsDirty = true;
         }
 
-        RefreshFromCatalog(selectKey: SelectedEntry?.Key);
+        RefreshFromCatalog(selectKey: EntryList.SelectedEntry?.Key);
         RunValidation();
         StatusText = $"Removed {selected.Count} entries not listed in the source. Save to keep the change.";
     }
@@ -74,7 +76,7 @@ public partial class MainViewModel
     {
         if (_session.ProjectFolderBinding is not { IsConfigured: true } binding)
         {
-            return await _dialogs.PickComparisonSourcePathAsync(cancellationToken).ConfigureAwait(true);
+            return await _pickers.PickComparisonSourcePathAsync(cancellationToken).ConfigureAwait(true);
         }
 
         if (File.Exists(binding.ImportFilePath))
@@ -82,7 +84,7 @@ public partial class MainViewModel
             return binding.ImportFilePath;
         }
 
-        await _dialogs.ShowMessageAsync(
+        await _messages.ShowMessageAsync(
             "Compare failed",
             $"{UseCaseErrorCodes.ProjectFileNotFound}: Expected import file was not found at '{binding.ImportFilePath}'.")
             .ConfigureAwait(true);

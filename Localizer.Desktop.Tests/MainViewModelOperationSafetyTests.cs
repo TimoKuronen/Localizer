@@ -26,7 +26,7 @@ public sealed class MainViewModelOperationSafetyTests
         {
             Assert.That(created, Is.Zero);
             Assert.That(fixture.Dialogs.Messages, Has.Some.Contains("Operation in progress"));
-            Assert.That(fixture.ViewModel.Entries.Select(row => row.Key), Is.EqualTo(new[] { "a" }));
+            Assert.That(fixture.ViewModel.EntryList.Entries.Select(row => row.Key), Is.EqualTo(new[] { "a" }));
         });
     }
 
@@ -91,7 +91,7 @@ public sealed class MainViewModelOperationSafetyTests
         fixture.Dialogs.AddEntryResult = new AddCatalogEntryRequest { Key = "glue", SourceText = "{0}" };
 
         fixture.ViewModel.AddEntryCommand.Execute(null);
-        fixture.PumpUntil(() => fixture.ViewModel.Entries.Count == 1);
+        fixture.PumpUntil(() => fixture.ViewModel.EntryList.Entries.Count == 1);
 
         Assert.That(fixture.ViewModel.Diagnostics, Has.Some.Matches<DiagnosticRowViewModel>(row => row.EntryKey == "glue"));
     }
@@ -105,7 +105,7 @@ public sealed class MainViewModelOperationSafetyTests
         Assume.That(fixture.ViewModel.Diagnostics, Is.Not.Empty);
 
         fixture.ViewModel.RemoveEntryCommand.Execute(null);
-        fixture.PumpUntil(() => fixture.ViewModel.Entries.Count == 0);
+        fixture.PumpUntil(() => fixture.ViewModel.EntryList.Entries.Count == 0);
 
         Assert.That(fixture.ViewModel.Diagnostics, Is.Empty);
     }
@@ -117,7 +117,7 @@ public sealed class MainViewModelOperationSafetyTests
         CatalogBuilder.AddEntry(catalog, "a", "Hello");
         var fixture = MainViewModelFixture.Open(catalog);
         Assume.That(fixture.ViewModel.Diagnostics, Is.Empty);
-        fixture.ViewModel.EditorSourceText = "{0}";
+        fixture.ViewModel.Editor.SourceText = "{0}";
 
         fixture.ViewModel.ValidateCatalogCommand.Execute(null);
         fixture.PumpUntil(() => fixture.ViewModel.StatusText.StartsWith("Validation", StringComparison.Ordinal));
@@ -254,10 +254,10 @@ public sealed class MainViewModelOperationSafetyTests
     public void SelectionChange_ThatThrows_IsShownAsAMessage()
     {
         var fixture = MainViewModelFixture.Open(CatalogBuilder.WithEntries(["es"], "a", "b"));
-        fixture.ViewModel.Translations.Clear();
-        fixture.ViewModel.Translations.Add(null!);
+        fixture.ViewModel.Editor.Translations.Clear();
+        fixture.ViewModel.Editor.Translations.Add(null!);
 
-        fixture.ViewModel.SelectedEntry = fixture.ViewModel.Entries[1];
+        fixture.ViewModel.EntryList.SelectedEntry = fixture.ViewModel.EntryList.Entries[1];
         fixture.Pump();
 
         Assert.That(fixture.Dialogs.Messages, Has.Some.Contains("Selection failed"));

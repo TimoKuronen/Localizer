@@ -66,7 +66,7 @@ public sealed class MainViewModelSettingsFailureTests
     {
         var fixture = MainViewModelFixture.Open(CatalogBuilder.WithEntries(["es"], "a"));
         fixture.ProjectSettings.FailureMessage = Failure;
-        fixture.Dialogs.ExportDirectory = "project";
+        fixture.Dialogs.ProjectDirectory = "project";
         fixture.Dialogs.ProjectFolderResult = Binding;
 
         fixture.ViewModel.SetProjectFolderCommand.Execute(null);

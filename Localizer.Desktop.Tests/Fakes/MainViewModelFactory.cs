@@ -12,7 +12,7 @@ namespace Localizer.Desktop.Tests.Fakes;
 internal static class MainViewModelFactory
 {
     public static MainViewModel Create(
-        IUiDialogs dialogs,
+        RecordingDialogs dialogs,
         ICatalogStore store,
         IProjectFolderSettingsStore projectFolderSettings,
         ITranslationDraftProvider draftProvider,
@@ -35,6 +35,8 @@ internal static class MainViewModelFactory
             new FindEntriesNotInSourceUseCase(new SourceStringsJsonReader(), new UnityCsvReader()));
 
         return new MainViewModel(
+            dialogs,
+            dialogs,
             dialogs,
             session,
             draftModels ?? new DraftModelSettings(new FakeDraftModelCatalog([]), new InMemoryDraftModelPreference(), null),

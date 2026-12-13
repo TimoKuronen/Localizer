@@ -57,10 +57,7 @@ public sealed class MainViewModelSaveTests
     {
         var fixture = MainViewModelFixture.Open(CatalogBuilder.WithEntries(["es"], "a"));
 
-        fixture.ViewModel.SaveCatalogCommand.Execute(null);
-        fixture.Pump();
-
-        Assert.That(fixture.Store.SavedPaths, Is.Empty);
+        Assert.That(fixture.ViewModel.SaveCatalogCommand.CanExecute(null), Is.False);
     }
 
     [AvaloniaTest]

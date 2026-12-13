@@ -38,10 +38,10 @@ public sealed class MainViewModelSettingsTests
         Assert.Multiple(() =>
         {
             Assert.That(
-                fixture.ViewModel.Translations.Select(translation => translation.Locale),
+                fixture.ViewModel.Editor.Translations.Select(translation => translation.Locale),
                 Is.EqualTo(new[] { "es", "fr" }));
             Assert.That(fixture.ViewModel.StatusText, Is.EqualTo("Updated catalog settings."));
-            Assert.That(fixture.ViewModel.Entries.Single().LocaleStatuses, Does.Contain("fr:Missing"));
+            Assert.That(fixture.ViewModel.EntryList.Entries.Single().LocaleStatuses, Does.Contain("fr:Missing"));
         });
     }
 
@@ -85,7 +85,7 @@ public sealed class MainViewModelSettingsTests
         fixture.Pump();
 
         Assert.That(fixture.ViewModel.IsDirty, Is.False);
-        Assert.That(fixture.ViewModel.Translations.Select(translation => translation.Locale), Is.EqualTo(new[] { "es" }));
+        Assert.That(fixture.ViewModel.Editor.Translations.Select(translation => translation.Locale), Is.EqualTo(new[] { "es" }));
     }
 
     [AvaloniaTest]

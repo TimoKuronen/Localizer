@@ -5,10 +5,10 @@ namespace Localizer.Desktop.ViewModels;
 
 public partial class MainViewModel
 {
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanRunCatalogCommands))]
     private async Task ValidateCatalogAsync()
     {
-        if (_session.Catalog is null || !await CommitPendingEditsAsync().ConfigureAwait(true))
+        if (!await CommitPendingEditsAsync().ConfigureAwait(true))
         {
             return;
         }
@@ -19,15 +19,15 @@ public partial class MainViewModel
             : $"Validation reported {Diagnostics.Count} diagnostic(s).";
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanRunCatalogCommands))]
     private async Task ExportCatalogAsync(CancellationToken cancellationToken)
     {
-        if (_session.Catalog is null || !await CommitPendingEditsAsync().ConfigureAwait(true))
+        if (!await CommitPendingEditsAsync().ConfigureAwait(true))
         {
             return;
         }
 
-        var directory = await _dialogs.PickExportDirectoryAsync(cancellationToken).ConfigureAwait(true);
+        var directory = await _pickers.PickExportDirectoryAsync(cancellationToken).ConfigureAwait(true);
         if (directory is null)
         {
             return;
@@ -48,27 +48,27 @@ public partial class MainViewModel
                     message += $"{Environment.NewLine}{Environment.NewLine}See diagnostics panel for {outcome.Validation.Diagnostics.Count} finding(s).";
                 }
 
-                await _dialogs.ShowMessageAsync("Export failed", message).ConfigureAwait(true);
+                await _messages.ShowMessageAsync("Export failed", message).ConfigureAwait(true);
                 StatusText = "Export blocked.";
                 return;
             }
 
             StatusText = $"Exported {outcome.WrittenFiles.Count} locale file(s) to {directory}.";
-            await _dialogs.ShowMessageAsync(
+            await _messages.ShowMessageAsync(
                 "Export complete",
                 string.Join(Environment.NewLine, outcome.WrittenFiles)).ConfigureAwait(true);
         }, cancellationToken).ConfigureAwait(true);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanRunCatalogCommands))]
     private async Task ExportDraftPreviewAsync(CancellationToken cancellationToken)
     {
-        if (_session.Catalog is null || !await CommitPendingEditsAsync().ConfigureAwait(true))
+        if (!await CommitPendingEditsAsync().ConfigureAwait(true))
         {
             return;
         }
 
-        var directory = await _dialogs.PickPreviewDirectoryAsync(cancellationToken).ConfigureAwait(true);
+        var directory = await _pickers.PickPreviewDirectoryAsync(cancellationToken).ConfigureAwait(true);
         if (directory is null)
         {
             return;
@@ -82,12 +82,12 @@ public partial class MainViewModel
                 var message = string.IsNullOrWhiteSpace(outcome.Result.ErrorCode)
                     ? outcome.Result.ErrorMessage ?? "Draft preview failed."
                     : $"{outcome.Result.ErrorCode}: {outcome.Result.ErrorMessage}";
-                await _dialogs.ShowMessageAsync("Draft preview failed", message).ConfigureAwait(true);
+                await _messages.ShowMessageAsync("Draft preview failed", message).ConfigureAwait(true);
                 return;
             }
 
             StatusText = $"Draft preview written to {directory}.";
-            await _dialogs.ShowReportAsync(
+            await _messages.ShowReportAsync(
                 "Draft preview report",
                 DraftPreviewReportText.Build(outcome, directory)).ConfigureAwait(true);
         }, cancellationToken).ConfigureAwait(true);

@@ -17,7 +17,7 @@ public sealed class OpenCatalogFileTests
         window.PumpUntil(() => window.ViewModel.StatusText.Length > 0);
 
         Assert.That(window.ViewModel.StatusText, Is.EqualTo($"Opened {window.CatalogPath}"));
-        Assert.That(window.ViewModel.Entries, Has.Count.EqualTo(1));
+        Assert.That(window.ViewModel.EntryList.Entries, Has.Count.EqualTo(1));
     }
 
     [AvaloniaTest]

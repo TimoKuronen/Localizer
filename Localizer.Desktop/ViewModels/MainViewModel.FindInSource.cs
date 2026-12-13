@@ -14,23 +14,22 @@ public partial class MainViewModel
     /// </summary>
     public event EventHandler? TranslationOpenRequested;
 
-    // Guards CanRunCatalogCommands because keyboard shortcuts bypass the menu item's enabled state.
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanRunCatalogCommands))]
     private async Task FindInSourceAsync()
     {
-        if (_session.Catalog is not { } catalog
-            || !CanRunCatalogCommands
-            || !await CommitPendingEditsAsync().ConfigureAwait(true))
+        if (!await CommitPendingEditsAsync().ConfigureAwait(true))
         {
             return;
         }
+
+        var catalog = _session.Catalog!;
 
         var search = new FindInSourceViewModel(
             catalog.RequiredLocales.Select(locale => locale.Value).Order(StringComparer.Ordinal).ToList(),
             (term, wholeWord) => _findSourceMatches.Execute(catalog, term, wholeWord),
             _findTerm,
             _findWholeWord);
-        await _dialogs.ShowFindInSourceAsync(search).ConfigureAwait(true);
+        await _prompts.ShowFindInSourceAsync(search).ConfigureAwait(true);
         _findTerm = search.Term;
         _findWholeWord = search.WholeWord;
 
@@ -40,8 +39,8 @@ public partial class MainViewModel
         }
         else if (search.OpenRequest is { } match)
         {
-            var row = Entries.FirstOrDefault(entry => entry.Key == match.Key);
-            SetSelectedEntryWithoutLoad(row);
+            var row = EntryList.Find(match.Key);
+            EntryList.SelectSilently(row);
             LoadSelectedEntry(row);
             SelectReviewTarget(match.Locale);
             TranslationOpenRequested?.Invoke(this, EventArgs.Empty);
@@ -57,7 +56,7 @@ public partial class MainViewModel
         });
 
         IsDirty = outcome.MarkedCount > 0 || outcome.GlossaryChanged || IsDirty;
-        RefreshFromCatalog(selectKey: SelectedEntry?.Key);
+        RefreshFromCatalog(selectKey: EntryList.SelectedEntry?.Key);
         RunValidation();
 
         var glossary = outcome.GlossaryChanged ? " Added the glossary line." : string.Empty;
@@ -66,7 +65,7 @@ public partial class MainViewModel
 
         if (outcome.FailureMessages.Count > 0)
         {
-            await _dialogs.ShowReportAsync(
+            await _messages.ShowReportAsync(
                 "Translations left unchanged",
                 string.Join(Environment.NewLine, outcome.FailureMessages)).ConfigureAwait(true);
         }

@@ -18,7 +18,7 @@ public sealed class MainViewModelSourceStringsImportTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(fixture.ViewModel.Entries.Select(entry => entry.Key), Is.EqualTo(new[] { "a", "b", "c" }));
+            Assert.That(fixture.ViewModel.EntryList.Entries.Select(entry => entry.Key), Is.EqualTo(new[] { "a", "b", "c" }));
             Assert.That(fixture.ViewModel.StatusText, Does.Contain("Added 2, updated 0, unchanged 0."));
         });
     }
@@ -37,7 +37,7 @@ public sealed class MainViewModelSourceStringsImportTests
         {
             Assert.That(fixture.Dialogs.Messages[0], Does.Contain("catalog.json.malformed"));
             Assert.That(fixture.ViewModel.IsDirty, Is.False);
-            Assert.That(fixture.ViewModel.Entries, Has.Count.EqualTo(1));
+            Assert.That(fixture.ViewModel.EntryList.Entries, Has.Count.EqualTo(1));
         });
     }
 

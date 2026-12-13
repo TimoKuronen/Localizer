@@ -1,6 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using Localizer.Core.Lifecycle;
+using Localizer.Application.UseCases;
+using Localizer.Core.Syntax;
 
 namespace Localizer.Desktop.ViewModels;
 
@@ -17,4 +17,12 @@ public partial class NewCatalogViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial bool UseCompositeSyntax { get; set; }
+
+    public CreateCatalogRequest ToRequest() => new()
+    {
+        CatalogId = CatalogId.Trim(),
+        SourceLocale = SourceLocale.Trim(),
+        RequiredLocales = LocaleList.Split(RequiredLocalesText),
+        DefaultSyntaxProfile = UseCompositeSyntax ? MessageSyntaxProfile.Composite : MessageSyntaxProfile.Plain
+    };
 }
