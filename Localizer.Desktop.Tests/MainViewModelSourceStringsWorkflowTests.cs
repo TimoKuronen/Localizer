@@ -21,7 +21,7 @@ public sealed class MainViewModelSourceStringsWorkflowTests
         Assert.Multiple(() =>
         {
             Assert.That(fixture.ViewModel.StatusText, Does.Contain("Added 0, updated 1, unchanged 0."));
-            Assert.That(fixture.ViewModel.Entries.Single().LocaleStatuses, Does.Contain("es:Stale"));
+            Assert.That(fixture.ViewModel.EntryList.Entries.Single().LocaleStatuses, Does.Contain("es:Stale"));
         });
     }
 
@@ -66,7 +66,7 @@ public sealed class MainViewModelSourceStringsWorkflowTests
         {
             Assert.That(fixture.Dialogs.Messages[0], Does.Contain("import.locale_mismatch"));
             Assert.That(fixture.ViewModel.IsDirty, Is.False);
-            Assert.That(fixture.ViewModel.Entries, Has.Count.EqualTo(1));
+            Assert.That(fixture.ViewModel.EntryList.Entries, Has.Count.EqualTo(1));
         });
     }
 
@@ -85,7 +85,7 @@ public sealed class MainViewModelSourceStringsWorkflowTests
         {
             Assert.That(fixture.Dialogs.Messages[0], Does.Contain("catalog.json.malformed"));
             Assert.That(fixture.ViewModel.IsDirty, Is.False);
-            Assert.That(fixture.ViewModel.Entries, Has.Count.EqualTo(1));
+            Assert.That(fixture.ViewModel.EntryList.Entries, Has.Count.EqualTo(1));
         });
     }
 
@@ -127,7 +127,7 @@ public sealed class MainViewModelSourceStringsWorkflowTests
     }
 
     private static string StatusOf(MainViewModelFixture fixture, string key) =>
-        fixture.ViewModel.Entries.Single(entry => entry.Key == key).LocaleStatuses;
+        fixture.ViewModel.EntryList.Entries.Single(entry => entry.Key == key).LocaleStatuses;
 
     private static Catalog CatalogWithApproved(string key, string source, string translation)
     {

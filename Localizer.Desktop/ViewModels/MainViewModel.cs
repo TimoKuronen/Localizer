@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Localizer.Application.UseCases;
 using Localizer.Core.Catalogs;
 using Localizer.Desktop.Services;
@@ -11,14 +13,13 @@ public partial class MainViewModel : ViewModelBase
     private const string NoProjectFolderText = "No project folder";
     private const string NoProjectFolderToolTip = "Set a project folder to import and export Unity CSV.";
 
-    private readonly IUiDialogs _dialogs;
+    private readonly IFilePickers _pickers;
+    private readonly IPrompts _prompts;
+    private readonly IMessageWindows _messages;
     private readonly CatalogSession _session;
     private readonly DraftModelSettings _draftModels;
     private readonly AddCatalogEntryUseCase _addEntry;
-    private readonly UpdateCatalogEntryUseCase _updateEntry;
     private readonly RemoveCatalogEntryUseCase _removeEntry;
-    private readonly SetTranslationDraftUseCase _setTranslationDraft;
-    private readonly ClearTranslationUseCase _clearTranslation;
     private readonly ApproveTranslationUseCase _approveTranslation;
     private readonly ApproveStaleTranslationUseCase _approveStaleTranslation;
     private readonly FindMatchingTranslationsUseCase _findMatchingTranslations;
@@ -32,11 +33,12 @@ public partial class MainViewModel : ViewModelBase
     private readonly FindAdjacentReviewItemUseCase _findAdjacentReviewItem;
 
     private CancellationTokenSource? _ioCts;
-    private bool _suppressSelectionLoad;
     private readonly BusyStatusAnimator _busyStatus;
 
     public MainViewModel(
-        IUiDialogs dialogs,
+        IFilePickers pickers,
+        IPrompts prompts,
+        IMessageWindows messages,
         CatalogSession session,
         DraftModelSettings draftModels,
         AddCatalogEntryUseCase addEntry,
@@ -57,14 +59,13 @@ public partial class MainViewModel : ViewModelBase
         FindAdjacentReviewItemUseCase findAdjacentReviewItem)
     {
         _busyStatus = new BusyStatusAnimator(text => StatusText = text);
-        _dialogs = dialogs;
+        _pickers = pickers;
+        _prompts = prompts;
+        _messages = messages;
         _session = session;
         _draftModels = draftModels;
         _addEntry = addEntry;
-        _updateEntry = updateEntry;
         _removeEntry = removeEntry;
-        _setTranslationDraft = setTranslationDraft;
-        _clearTranslation = clearTranslation;
         _approveTranslation = approveTranslation;
         _approveStaleTranslation = approveStaleTranslation;
         _findMatchingTranslations = findMatchingTranslations;
@@ -76,16 +77,24 @@ public partial class MainViewModel : ViewModelBase
         _getStatusSummary = getStatusSummary;
         _validateCatalog = validateCatalog;
         _findAdjacentReviewItem = findAdjacentReviewItem;
+
+        Editor = new EntryEditorViewModel(
+            messages,
+            updateEntry,
+            setTranslationDraft,
+            clearTranslation,
+            ApproveTranslationRowAsync,
+            InvalidateTranslationRowAsync);
+        Editor.ContentChanged += (_, _) => OnEditorContentChanged();
+        Editor.PropertyChanged += OnEditorPropertyChanged;
+        EntryList.SelectionChanged += OnEntrySelectionChanged;
     }
 
-    public ObservableCollection<EntryRowViewModel> Entries { get; } = [];
+    public EntryListViewModel EntryList { get; } = new();
 
-    public ObservableCollection<TranslationEditViewModel> Translations { get; } = [];
+    public EntryEditorViewModel Editor { get; }
 
     public ObservableCollection<DiagnosticRowViewModel> Diagnostics { get; } = [];
-
-    [ObservableProperty]
-    public partial EntryRowViewModel? SelectedEntry { get; set; }
 
     [ObservableProperty]
     public partial string WindowTitle { get; set; } = AppVersion.ProductName;
@@ -110,18 +119,6 @@ public partial class MainViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial bool CanSaveAs { get; set; }
-
-    [ObservableProperty]
-    public partial string EditorKey { get; set; } = string.Empty;
-
-    [ObservableProperty]
-    public partial string EditorSourceText { get; set; } = string.Empty;
-
-    [ObservableProperty]
-    public partial string EditorDeveloperNotes { get; set; } = string.Empty;
-
-    [ObservableProperty]
-    public partial bool CanEditEntry { get; set; }
 
     [ObservableProperty]
     public partial bool HasProjectFolder { get; set; }
@@ -151,7 +148,9 @@ public partial class MainViewModel : ViewModelBase
     public bool CanRunProjectCommands => HasProjectFolder && !IsBusy;
 
     // Drafting writes into the open catalog off the UI thread, so editing waits until it finishes.
-    public bool CanEditSelectedEntry => CanEditEntry && !IsBusy;
+    public bool CanEditSelectedEntry => Editor.CanEditEntry && !IsBusy;
+
+    public bool CanChooseDraftModel => !IsBusy;
 
     partial void OnIsBusyChanged(bool value)
     {
@@ -159,6 +158,7 @@ public partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(CanRunProjectCommands));
         OnPropertyChanged(nameof(CanEditSelectedEntry));
         RefreshSaveCommandState();
+        NotifyCommandStates();
         if (value)
         {
             IsBusyProgressIndeterminate = true;
@@ -168,15 +168,11 @@ public partial class MainViewModel : ViewModelBase
         _busyStatus.SetBusy(value);
     }
 
-    partial void OnCanEditEntryChanged(bool value)
-    {
-        OnPropertyChanged(nameof(CanEditSelectedEntry));
-    }
-
     partial void OnHasCatalogChanged(bool value)
     {
         OnPropertyChanged(nameof(CanRunCatalogCommands));
         RefreshSaveCommandState();
+        NotifyCommandStates();
     }
 
     partial void OnIsDirtyChanged(bool value)
@@ -185,9 +181,14 @@ public partial class MainViewModel : ViewModelBase
         UpdateWindowTitle();
     }
 
-    partial void OnEditorSourceTextChanged(string value) => OnEditorContentChanged();
-
-    partial void OnEditorDeveloperNotesChanged(string value) => OnEditorContentChanged();
+    private void OnEditorPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(EntryEditorViewModel.CanEditEntry))
+        {
+            OnPropertyChanged(nameof(CanEditSelectedEntry));
+            RemoveEntryCommand.NotifyCanExecuteChanged();
+        }
+    }
 
     private void OnEditorContentChanged()
     {
@@ -198,6 +199,43 @@ public partial class MainViewModel : ViewModelBase
     partial void OnHasProjectFolderChanged(bool value)
     {
         OnPropertyChanged(nameof(CanRunProjectCommands));
+        NotifyCommandStates();
+    }
+
+    partial void OnCanSaveChanged(bool value) => SaveCatalogCommand.NotifyCanExecuteChanged();
+
+    partial void OnCanSaveAsChanged(bool value) => SaveCatalogAsCommand.NotifyCanExecuteChanged();
+
+    // Menu items, toolbar buttons and window shortcuts all follow the command, so each guard is stated once.
+    private void NotifyCommandStates()
+    {
+        IRelayCommand[] commands =
+        [
+            ImportSourceStringsCommand,
+            ConfigureCatalogCommand,
+            AddEntryCommand,
+            RemoveEntryCommand,
+            FindInSourceCommand,
+            RemoveEntriesNotInSourceCommand,
+            DraftMissingAndStaleCommand,
+            DraftAllCommand,
+            ChooseDraftModelCommand,
+            NextReviewItemCommand,
+            PreviousReviewItemCommand,
+            EditTranslationCommand,
+            ApproveReviewTargetCommand,
+            ValidateCatalogCommand,
+            SetProjectFolderCommand,
+            ImportFromProjectCommand,
+            ExportToProjectCommand,
+            ExportCatalogCommand,
+            ExportDraftPreviewCommand
+        ];
+
+        foreach (var command in commands)
+        {
+            command.NotifyCanExecuteChanged();
+        }
     }
 
     // Save needs a known path; new catalogs stay Save-As-only until first write.
@@ -261,29 +299,28 @@ public partial class MainViewModel : ViewModelBase
 
     private void RefreshFromCatalog(string? selectKey, bool reloadEditor = true)
     {
-        if (_session.Catalog is null)
+        if (_session.Catalog is not { } catalog)
         {
-            Entries.Clear();
-            Translations.Clear();
+            EntryList.Entries.Clear();
+            Editor.Translations.Clear();
             ReplaceDiagnostics([]);
-            CanEditEntry = false;
+            Editor.CanEditEntry = false;
             SummaryText = string.Empty;
             return;
         }
 
-        var catalog = _session.Catalog;
         var summary = _getStatusSummary.Execute(catalog);
         SummaryText =
             $"Entries {summary.EntryCount} | Missing {summary.MissingCount} | Stale {summary.StaleCount} | Draft {summary.DraftCount} | Approved {summary.ApprovedCount}";
 
-        SyncEntriesFromCatalog(catalog);
+        EntryList.Sync(catalog);
 
-        var previousKey = selectKey ?? SelectedEntry?.Key;
-        var target = Entries.FirstOrDefault(entry => entry.Key == previousKey) ?? Entries.FirstOrDefault();
+        var previousKey = selectKey ?? EntryList.SelectedEntry?.Key;
+        var target = EntryList.Find(previousKey) ?? EntryList.Entries.FirstOrDefault();
 
-        if (!ReferenceEquals(SelectedEntry, target))
+        if (!ReferenceEquals(EntryList.SelectedEntry, target))
         {
-            SetSelectedEntryWithoutLoad(target);
+            EntryList.SelectSilently(target);
         }
 
         if (target is null)
@@ -296,83 +333,6 @@ public partial class MainViewModel : ViewModelBase
         {
             LoadSelectedEntry(target);
         }
-    }
-
-    // Mutate existing row VMs instead of clearing the collection so the DataGrid keeps scroll/selection.
-    private void SyncEntriesFromCatalog()
-    {
-        if (_session.Catalog is null)
-        {
-            Entries.Clear();
-            return;
-        }
-
-        SyncEntriesFromCatalog(_session.Catalog);
-    }
-
-    private void SyncEntriesFromCatalog(Catalog catalog)
-    {
-        var ordered = catalog.Entries.Values
-            .OrderBy(entry => entry.Key.Value, StringComparer.Ordinal)
-            .ToList();
-
-        var desiredKeys = new HashSet<string>(
-            ordered.Select(entry => entry.Key.Value),
-            StringComparer.Ordinal);
-
-        for (var index = Entries.Count - 1; index >= 0; index--)
-        {
-            if (!desiredKeys.Contains(Entries[index].Key))
-            {
-                Entries.RemoveAt(index);
-            }
-        }
-
-        var rowsByKey = Entries.ToDictionary(row => row.Key, StringComparer.Ordinal);
-        var repeatCounts = RepeatedSources.CountByEntry(catalog);
-
-        for (var index = 0; index < ordered.Count; index++)
-        {
-            var entry = ordered[index];
-            var key = entry.Key.Value;
-            var localeStatuses = FormatLocaleStatuses(catalog, entry);
-            var sameSource = repeatCounts[entry.Key] > 1 ? $"x{repeatCounts[entry.Key]}" : string.Empty;
-
-            if (rowsByKey.TryGetValue(key, out var existing))
-            {
-                existing.SourceText = entry.SourceText;
-                existing.LocaleStatuses = localeStatuses;
-                existing.SameSource = sameSource;
-
-                var currentIndex = Entries.IndexOf(existing);
-                if (currentIndex != index && currentIndex >= 0)
-                {
-                    Entries.Move(currentIndex, index);
-                }
-            }
-            else
-            {
-                var row = new EntryRowViewModel(key, entry.SourceText, localeStatuses) { SameSource = sameSource };
-                Entries.Insert(index, row);
-                rowsByKey[key] = row;
-            }
-        }
-    }
-
-    private void SetSelectedEntryWithoutLoad(EntryRowViewModel? target)
-    {
-        _suppressSelectionLoad = true;
-        SelectedEntry = target;
-        _suppressSelectionLoad = false;
-    }
-
-    private static string FormatLocaleStatuses(Catalog catalog, CatalogEntry entry)
-    {
-        var statuses = catalog.RequiredLocales
-            .OrderBy(locale => locale.Value, StringComparer.Ordinal)
-            .Select(locale => $"{locale.Value}:{catalog.GetEffectiveStatus(entry, locale)}");
-
-        return string.Join(" | ", statuses);
     }
 
     private void UpdateWindowTitle()

@@ -7,14 +7,14 @@ namespace Localizer.Desktop.ViewModels;
 
 public partial class MainViewModel
 {
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanRunCatalogCommands))]
     private async Task DraftMissingAndStaleAsync(CancellationToken cancellationToken) =>
         await DraftAsync(
             WorkQueueFilter.Missing | WorkQueueFilter.Stale,
             "Requesting local model drafts for Missing and Stale items",
             cancellationToken).ConfigureAwait(true);
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanRunCatalogCommands))]
     private async Task DraftAllAsync(CancellationToken cancellationToken) =>
         await DraftAsync(
             WorkQueueFilter.AllStatuses,
@@ -26,30 +26,30 @@ public partial class MainViewModel
         string busyStatus,
         CancellationToken cancellationToken)
     {
-        if (_session.Catalog is null || !await CommitPendingEditsAsync().ConfigureAwait(true))
+        if (!await CommitPendingEditsAsync().ConfigureAwait(true))
         {
             return;
         }
 
-        if (!await ConfirmReplacingApprovedAsync(_session.Catalog, filter).ConfigureAwait(true))
+        if (!await ConfirmReplacingApprovedAsync(_session.Catalog!, filter).ConfigureAwait(true))
         {
             return;
         }
 
-        var selectedKey = SelectedEntry?.Key;
+        var selectedKey = EntryList.SelectedEntry?.Key;
         var progress = new Progress<TranslationDraftProgress>(ReportDraftProgress);
 
         _busyStatus.Begin(busyStatus);
         await RunIoAsync(async token =>
         {
-            var catalog = _session.Catalog;
+            var catalog = _session.Catalog!;
             var received = await _requestTranslationDrafts
                 .RequestAsync(catalog, new RequestTranslationDraftsRequest { Filter = filter }, progress, token)
                 .ConfigureAwait(true);
 
             if (!received.Succeeded || received.Value is null)
             {
-                await _dialogs.ShowMessageAsync("Draft failed", UseCaseErrorText.Format(received)).ConfigureAwait(true);
+                await _messages.ShowMessageAsync("Draft failed", UseCaseErrorText.Format(received)).ConfigureAwait(true);
                 StatusText = "Drafting failed.";
                 return;
             }
@@ -58,7 +58,7 @@ public partial class MainViewModel
             var result = _requestTranslationDrafts.Apply(catalog, received.Value);
             if (!result.Succeeded)
             {
-                await _dialogs.ShowMessageAsync("Draft failed", UseCaseErrorText.Format(result)).ConfigureAwait(true);
+                await _messages.ShowMessageAsync("Draft failed", UseCaseErrorText.Format(result)).ConfigureAwait(true);
                 StatusText = "Drafting failed.";
                 return;
             }
@@ -84,7 +84,7 @@ public partial class MainViewModel
                     detail += $"{Environment.NewLine}...and {outcome.RejectionMessages.Count - 12} more.";
                 }
 
-                await _dialogs.ShowMessageAsync(
+                await _messages.ShowMessageAsync(
                     "Drafting finished with rejections",
                     detail).ConfigureAwait(true);
             }
@@ -100,7 +100,7 @@ public partial class MainViewModel
 
         var approved = _getStatusSummary.Execute(catalog).ApprovedCount;
         return approved == 0
-            || await _dialogs.ConfirmAsync(
+            || await _prompts.ConfirmAsync(
                 "Replace Approved translations",
                 $"Drafting all locales replaces {approved} Approved translation(s) with new drafts. Continue?")
                 .ConfigureAwait(true);
@@ -128,16 +128,16 @@ public partial class MainViewModel
 
     private async Task TryApproveTranslationRowAsync(TranslationEditViewModel row)
     {
-        if (_session.Catalog is null || string.IsNullOrWhiteSpace(EditorKey))
+        if (_session.Catalog is null || string.IsNullOrWhiteSpace(Editor.Key))
         {
             return;
         }
 
-        var key = EditorKey;
+        var key = Editor.Key;
 
         if (string.IsNullOrEmpty(row.Text))
         {
-            await _dialogs.ShowMessageAsync(
+            await _messages.ShowMessageAsync(
                 "Approve failed",
                 "Translation text is empty. Enter text before approving.").ConfigureAwait(true);
             return;
@@ -174,7 +174,7 @@ public partial class MainViewModel
 
         if (!approveResult.Succeeded)
         {
-            await _dialogs.ShowMessageAsync("Approve failed", UseCaseErrorText.Format(approveResult)).ConfigureAwait(true);
+            await _messages.ShowMessageAsync("Approve failed", UseCaseErrorText.Format(approveResult)).ConfigureAwait(true);
             RunValidation();
             return;
         }
@@ -195,13 +195,13 @@ public partial class MainViewModel
     private async Task TryInvalidateTranslationRowAsync(TranslationEditViewModel row)
     {
         if (_session.Catalog is null
-            || string.IsNullOrWhiteSpace(EditorKey)
+            || string.IsNullOrWhiteSpace(Editor.Key)
             || !await CommitPendingEditsAsync().ConfigureAwait(true))
         {
             return;
         }
 
-        var key = EditorKey;
+        var key = Editor.Key;
         var result = _invalidateTranslation.Execute(_session.Catalog, new InvalidateTranslationRequest
         {
             Key = key,
@@ -210,7 +210,7 @@ public partial class MainViewModel
 
         if (!result.Succeeded)
         {
-            await _dialogs.ShowMessageAsync("Invalidate failed", UseCaseErrorText.Format(result)).ConfigureAwait(true);
+            await _messages.ShowMessageAsync("Invalidate failed", UseCaseErrorText.Format(result)).ConfigureAwait(true);
             return;
         }
 

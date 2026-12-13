@@ -44,14 +44,18 @@ public sealed class WindowBindingTests
         using var window = ReviewWindowHarness.Open(CatalogBuilder.WithEntries(["es"], "a"));
         var button = ToolbarButton(window, "Save");
         var menuItem = MenuItemByHeader(window, "_Save");
-        Assert.That(button.IsEnabled, Is.False);
-        Assert.That(menuItem.IsEnabled, Is.False);
+        Assert.That(button.IsEffectivelyEnabled, Is.False);
+        Assert.That(menuItem.IsEffectivelyEnabled, Is.False);
 
         window.ClickTranslationText("es");
         window.Type("X");
 
-        Assert.That(button.IsEnabled, Is.True);
-        Assert.That(menuItem.IsEnabled, Is.True);
+        // A menu item re-reads its command while its menu is open.
+        MenuItemByHeader(window, "_File").IsSubMenuOpen = true;
+        window.Pump();
+
+        Assert.That(button.IsEffectivelyEnabled, Is.True);
+        Assert.That(menuItem.IsEffectivelyEnabled, Is.True);
     }
 
     [AvaloniaTest]
@@ -77,7 +81,7 @@ public sealed class WindowBindingTests
         window.ViewModel.IsBusy = true;
         window.Pump();
         Assert.That(cancel.IsVisible, Is.True);
-        Assert.That(ToolbarButton(window, "Draft Missing/Stale").IsEnabled, Is.False);
+        Assert.That(ToolbarButton(window, "Draft Missing/Stale").IsEffectivelyEnabled, Is.False);
 
         window.ViewModel.IsBusy = false;
         window.Pump();
@@ -93,11 +97,11 @@ public sealed class WindowBindingTests
         var approve = window.Window.GetVisualDescendants()
             .OfType<Button>()
             .Single(button => button.Content as string == "Approve");
-        Assert.That(approve.IsEnabled, Is.True);
+        Assert.That(approve.IsEffectivelyEnabled, Is.True);
 
         window.Press(PhysicalKey.F8);
 
-        Assert.That(approve.IsEnabled, Is.False);
+        Assert.That(approve.IsEffectivelyEnabled, Is.False);
     }
 
     private static Button ToolbarButton(ReviewWindowHarness window, string content) =>

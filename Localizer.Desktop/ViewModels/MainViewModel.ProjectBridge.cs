@@ -7,21 +7,16 @@ namespace Localizer.Desktop.ViewModels;
 
 public partial class MainViewModel
 {
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanRunCatalogCommands))]
     private async Task SetProjectFolderAsync(CancellationToken cancellationToken)
     {
-        if (_session.Catalog is null)
-        {
-            return;
-        }
-
-        var folder = await _dialogs.PickExportDirectoryAsync(cancellationToken).ConfigureAwait(true);
+        var folder = await _pickers.PickProjectDirectoryAsync(cancellationToken).ConfigureAwait(true);
         if (folder is null)
         {
             return;
         }
 
-        var binding = await _dialogs
+        var binding = await _prompts
             .PromptProjectFolderAsync(folder, _session.ProjectFolderBinding)
             .ConfigureAwait(true);
         if (binding is null)
@@ -29,7 +24,7 @@ public partial class MainViewModel
             return;
         }
 
-        binding = binding with { CatalogId = _session.Catalog.CatalogId.Value };
+        binding = binding with { CatalogId = _session.Catalog!.CatalogId.Value };
 
         try
         {
@@ -37,7 +32,7 @@ public partial class MainViewModel
         }
         catch (SettingsStoreException exception)
         {
-            await _dialogs.ShowMessageAsync("Set project folder failed", exception.Message).ConfigureAwait(true);
+            await _messages.ShowMessageAsync("Set project folder failed", exception.Message).ConfigureAwait(true);
             return;
         }
 
@@ -45,23 +40,18 @@ public partial class MainViewModel
         StatusText = $"Project folder set to {folder}.";
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanRunProjectCommands))]
     private async Task ImportFromProjectAsync(CancellationToken cancellationToken)
     {
-        if (_session.Catalog is null || _session.ProjectFolderBinding is null || !_session.ProjectFolderBinding.IsConfigured)
-        {
-            return;
-        }
-
         if (!await CommitPendingEditsAsync().ConfigureAwait(true))
         {
             return;
         }
 
-        var importPath = _session.ProjectFolderBinding.ImportFilePath;
+        var importPath = _session.ProjectFolderBinding!.ImportFilePath;
         if (!File.Exists(importPath))
         {
-            await _dialogs.ShowMessageAsync(
+            await _messages.ShowMessageAsync(
                 "Import failed",
                 $"{UseCaseErrorCodes.ProjectFileNotFound}: Expected import file was not found at '{importPath}'.").ConfigureAwait(true);
             return;
@@ -72,34 +62,29 @@ public partial class MainViewModel
             var outcome = await _session.ImportStringTableCsvAsync(importPath, token).ConfigureAwait(true);
             if (!outcome.Result.Succeeded)
             {
-                await _dialogs.ShowMessageAsync(
+                await _messages.ShowMessageAsync(
                     "Import failed",
                     UseCaseErrorText.Format(outcome.Result)).ConfigureAwait(true);
                 return;
             }
 
             IsDirty = true;
-            RefreshFromCatalog(selectKey: SelectedEntry?.Key);
+            RefreshFromCatalog(selectKey: EntryList.SelectedEntry?.Key);
             RunValidation();
             StatusText =
                 $"Imported Unity CSV from {importPath}. Added {outcome.MergeOutcome.AddedCount}, updated {outcome.MergeOutcome.UpdatedCount}, unchanged {outcome.MergeOutcome.UnchangedCount}.";
         }, cancellationToken).ConfigureAwait(true);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanRunCatalogCommands))]
     private async Task ImportSourceStringsAsync(CancellationToken cancellationToken)
     {
-        if (_session.Catalog is null)
-        {
-            return;
-        }
-
         if (!await CommitPendingEditsAsync().ConfigureAwait(true))
         {
             return;
         }
 
-        var path = await _dialogs.PickSourceStringsPathAsync(cancellationToken).ConfigureAwait(true);
+        var path = await _pickers.PickSourceStringsPathAsync(cancellationToken).ConfigureAwait(true);
         if (path is null)
         {
             return;
@@ -113,44 +98,39 @@ public partial class MainViewModel
                 var message = string.IsNullOrWhiteSpace(outcome.Result.ErrorCode)
                     ? outcome.Result.ErrorMessage ?? "Import failed."
                     : $"{outcome.Result.ErrorCode}: {outcome.Result.ErrorMessage}";
-                await _dialogs.ShowMessageAsync("Import failed", message).ConfigureAwait(true);
+                await _messages.ShowMessageAsync("Import failed", message).ConfigureAwait(true);
                 return;
             }
 
             IsDirty = true;
-            RefreshFromCatalog(selectKey: SelectedEntry?.Key);
+            RefreshFromCatalog(selectKey: EntryList.SelectedEntry?.Key);
             RunValidation();
             StatusText =
                 $"Imported source strings from {path}. Added {outcome.AddedCount}, updated {outcome.UpdatedCount}, unchanged {outcome.UnchangedCount}.";
         }, cancellationToken).ConfigureAwait(true);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanRunProjectCommands))]
     private async Task ExportToProjectAsync(CancellationToken cancellationToken)
     {
-        if (_session.Catalog is null || _session.ProjectFolderBinding is null || !_session.ProjectFolderBinding.IsConfigured)
-        {
-            return;
-        }
-
         if (!await CommitPendingEditsAsync().ConfigureAwait(true))
         {
             return;
         }
 
-        var exportPath = _session.ProjectFolderBinding.ExportFilePath;
+        var exportPath = _session.ProjectFolderBinding!.ExportFilePath;
 
         await RunIoAsync(async token =>
         {
             var outcome = await _session.ExportStringTableCsvAsync(exportPath, token).ConfigureAwait(true);
             if (!outcome.Result.Succeeded)
             {
-                await _dialogs.ShowMessageAsync("Export failed", UseCaseErrorText.Format(outcome.Result)).ConfigureAwait(true);
+                await _messages.ShowMessageAsync("Export failed", UseCaseErrorText.Format(outcome.Result)).ConfigureAwait(true);
                 return;
             }
 
             StatusText = $"Exported Unity CSV to {exportPath}.";
-            await _dialogs.ShowMessageAsync("Export complete", exportPath).ConfigureAwait(true);
+            await _messages.ShowMessageAsync("Export complete", exportPath).ConfigureAwait(true);
         }, cancellationToken).ConfigureAwait(true);
     }
 
@@ -172,7 +152,7 @@ public partial class MainViewModel
         ApplyProjectFolderBinding(binding);
         if (failure is not null)
         {
-            await _dialogs.ShowMessageAsync("Project folder not loaded", failure).ConfigureAwait(true);
+            await _messages.ShowMessageAsync("Project folder not loaded", failure).ConfigureAwait(true);
         }
     }
 

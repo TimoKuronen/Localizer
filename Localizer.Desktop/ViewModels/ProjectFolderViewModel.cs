@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using Localizer.Application.Project;
 
 namespace Localizer.Desktop.ViewModels;
 
@@ -50,6 +51,20 @@ public partial class ProjectFolderViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial bool MirrorExport { get; set; }
+
+    /// <summary>
+    /// The binding for the chosen files, or null while either file name is blank.
+    /// </summary>
+    public ProjectFolderBinding? ToBinding(string? catalogId) =>
+        CanSave
+            ? new ProjectFolderBinding
+            {
+                CatalogId = catalogId ?? string.Empty,
+                FolderPath = FolderPath,
+                ImportFileName = ImportFileName.Trim(),
+                ExportFileName = ExportFileName.Trim()
+            }
+            : null;
 
     partial void OnImportFileNameChanged(string value)
     {

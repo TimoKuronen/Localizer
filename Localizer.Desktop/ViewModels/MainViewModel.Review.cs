@@ -24,28 +24,22 @@ public partial class MainViewModel
             _staleConfirmation = null;
         }
 
-        foreach (var translation in Translations)
+        foreach (var translation in Editor.Translations)
         {
             translation.IsReviewTarget = locale is not null && translation.Locale == locale;
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanRunCatalogCommands))]
     private Task NextReviewItemAsync() => MoveToReviewItemAsync(_findAdjacentReviewItem.FindNext);
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanRunCatalogCommands))]
     private Task PreviousReviewItemAsync() => MoveToReviewItemAsync(_findAdjacentReviewItem.FindPrevious);
 
-    // Guards CanRunCatalogCommands because keyboard shortcuts bypass the menu item's enabled state.
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanRunCatalogCommands))]
     private async Task ApproveReviewTargetAsync()
     {
-        if (!CanRunCatalogCommands)
-        {
-            return;
-        }
-
-        var target = Translations.FirstOrDefault(translation => translation.IsReviewTarget);
+        var target = Editor.Translations.FirstOrDefault(translation => translation.IsReviewTarget);
         if (target is null)
         {
             StatusText = "Nothing highlighted to approve. Press F6 for the next item to review.";
@@ -63,14 +57,14 @@ public partial class MainViewModel
 
     private async Task MoveToReviewItemAsync(Func<Catalog, string?, string?, WorkQueueItem?> findItem)
     {
-        if (_session.Catalog is not { } catalog
-            || !CanRunCatalogCommands
-            || !await CommitPendingEditsAsync().ConfigureAwait(true))
+        if (!await CommitPendingEditsAsync().ConfigureAwait(true))
         {
             return;
         }
 
-        var currentKey = string.IsNullOrWhiteSpace(EditorKey) ? null : EditorKey;
+        var catalog = _session.Catalog!;
+
+        var currentKey = string.IsNullOrWhiteSpace(Editor.Key) ? null : Editor.Key;
         _staleConfirmation = null;
         var item = findItem(catalog, currentKey, _reviewLocale);
         if (item is null)
@@ -80,10 +74,10 @@ public partial class MainViewModel
         }
 
         var key = item.Key.Value;
-        if (key != EditorKey)
+        if (key != Editor.Key)
         {
-            var row = Entries.FirstOrDefault(entry => entry.Key == key);
-            SetSelectedEntryWithoutLoad(row);
+            var row = EntryList.Find(key);
+            EntryList.SelectSilently(row);
             LoadSelectedEntry(row);
         }
 

@@ -352,7 +352,7 @@ public sealed class ReviewWorkflowTests
 
         window.ClickTranslationText("es");
         window.Type("Empezar");
-        window.ViewModel.SelectedEntry = window.ViewModel.Entries[1];
+        window.ViewModel.EntryList.SelectedEntry = window.ViewModel.EntryList.Entries[1];
         window.Pump();
 
         Assert.That(window.ViewModel.SummaryText, Does.Contain("Missing 1").And.Contain("Draft 1"));

@@ -6,9 +6,9 @@ public partial class MainViewModel
 {
     [RelayCommand]
     private Task ShowKeyboardShortcutsAsync() =>
-        _dialogs.ShowShortcutsAsync(KeyboardShortcuts.All);
+        _messages.ShowShortcutsAsync(KeyboardShortcuts.All);
 
     [RelayCommand]
     private Task ShowWorkflowGuideAsync() =>
-        _dialogs.ShowWorkflowGuideAsync(WorkflowGuide.All);
+        _messages.ShowWorkflowGuideAsync(WorkflowGuide.All);
 }

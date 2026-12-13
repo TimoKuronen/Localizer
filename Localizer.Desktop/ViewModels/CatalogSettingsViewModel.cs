@@ -33,9 +33,7 @@ public partial class CatalogSettingsViewModel : ViewModelBase
     public ConfigureCatalogSettingsRequest ToRequest() => new()
     {
         SourceLocale = SourceLocale.Trim(),
-        RequiredLocales = RequiredLocalesText
-            .Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .ToList(),
+        RequiredLocales = LocaleList.Split(RequiredLocalesText),
         DefaultSyntaxProfile = UseCompositeSyntax ? MessageSyntaxProfile.Composite : MessageSyntaxProfile.Plain,
         ProjectContext = ProjectContext,
         Glossary = Glossary

@@ -1,4 +1,3 @@
-using Avalonia.Controls;
 using Localizer.Application.Project;
 using Localizer.Application.UseCases;
 using Localizer.Desktop.Services;
@@ -6,7 +5,7 @@ using Localizer.Desktop.ViewModels;
 
 namespace Localizer.Desktop.Tests.Fakes;
 
-internal sealed class RecordingDialogs : IUiDialogs
+internal sealed class RecordingDialogs : IFilePickers, IPrompts, IMessageWindows
 {
     public string? OpenPath { get; set; }
 
@@ -41,10 +40,6 @@ internal sealed class RecordingDialogs : IUiDialogs
     public int CreatePromptCount { get; private set; }
 
     public List<string> Messages { get; } = [];
-
-    public void Attach(Window owner)
-    {
-    }
 
     public Task<string?> PickOpenCatalogPathAsync(CancellationToken cancellationToken = default)
     {
@@ -141,6 +136,11 @@ internal sealed class RecordingDialogs : IUiDialogs
 
     public Task<string?> PickExportDirectoryAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult(ExportDirectory);
+
+    public string? ProjectDirectory { get; set; }
+
+    public Task<string?> PickProjectDirectoryAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(ProjectDirectory);
 
     public Task<ProjectFolderBinding?> PromptProjectFolderAsync(
         string folderPath,

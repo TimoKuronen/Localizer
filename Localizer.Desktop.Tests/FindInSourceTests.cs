@@ -26,7 +26,7 @@ public sealed class FindInSourceTests
         window.Press(PhysicalKey.F, RawInputModifiers.Control);
 
         Assert.That(
-            window.ViewModel.Entries.Select(entry => entry.LocaleStatuses),
+            window.ViewModel.EntryList.Entries.Select(entry => entry.LocaleStatuses),
             Is.EqualTo(new[] { "es:Stale | fr:Missing", "es:Draft | fr:Missing", "es:Draft | fr:Missing" }));
         Assert.That(window.ViewModel.IsDirty, Is.True);
     }

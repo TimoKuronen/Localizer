@@ -15,7 +15,7 @@ namespace Localizer.Desktop.Composition;
 
 public static class AppComposition
 {
-    public static (MainViewModel MainViewModel, IUiDialogs Dialogs) Create()
+    public static (MainViewModel MainViewModel, DialogOwner DialogOwner) Create()
     {
         ICatalogStore store = new JsonCatalogStore();
         ICatalogExporter exporter = new CompactLocaleJsonExporter();
@@ -23,7 +23,9 @@ public static class AppComposition
         IStringTableCsvReader stringTableCsvReader = new UnityCsvReader();
         var projectFolderSettingsPath = Path.Combine(WorkspaceStorage.EnsureDirectory(), "project-folders.json");
         IProjectFolderSettingsStore projectFolderSettings = new JsonProjectFolderSettingsStore(projectFolderSettingsPath);
-        IUiDialogs dialogs = new AvaloniaUiDialogs(
+        var dialogOwner = new DialogOwner();
+        var pickers = new AvaloniaFilePickers(
+            dialogOwner,
             new PickerLocations(Path.Combine(WorkspaceStorage.EnsureDirectory(), "picker-locations.json")));
 
         var ollamaOptions = CreateOllamaOptions();
@@ -58,7 +60,9 @@ public static class AppComposition
             new FindEntriesNotInSourceUseCase(new SourceStringsJsonReader(), stringTableCsvReader));
 
         var mainViewModel = new MainViewModel(
-            dialogs,
+            pickers,
+            new AvaloniaPrompts(dialogOwner),
+            new AvaloniaMessageWindows(dialogOwner),
             session,
             draftModels,
             new AddCatalogEntryUseCase(),
@@ -78,7 +82,7 @@ public static class AppComposition
             new ValidateCatalogUseCase(),
             new FindAdjacentReviewItemUseCase(getWorkQueue));
 
-        return (mainViewModel, dialogs);
+        return (mainViewModel, dialogOwner);
     }
 
     private static OllamaDraftProviderOptions CreateOllamaOptions()

@@ -17,7 +17,7 @@ public partial class MainViewModel
         var text = catalog.Entries[Core.Identity.EntryKey.Create(key)]
             .Translations[Core.Identity.Locale.Create(locale)]
             .Text;
-        var selected = await _dialogs
+        var selected = await _prompts
             .PromptChecklistAsync(CreateMatchingChecklist(key, locale, text, matches))
             .ConfigureAwait(true);
         if (selected is null || selected.Count == 0)
@@ -33,7 +33,7 @@ public partial class MainViewModel
         });
         if (!result.Succeeded)
         {
-            await _dialogs.ShowMessageAsync("Approve matching failed", $"{result.ErrorCode}: {result.ErrorMessage}")
+            await _messages.ShowMessageAsync("Approve matching failed", $"{result.ErrorCode}: {result.ErrorMessage}")
                 .ConfigureAwait(true);
             return;
         }
@@ -45,7 +45,7 @@ public partial class MainViewModel
 
         if (outcome.BlockedMessages.Count > 0)
         {
-            await _dialogs.ShowReportAsync(
+            await _messages.ShowReportAsync(
                 "Matching entries left unchanged",
                 string.Join(Environment.NewLine, outcome.BlockedMessages)).ConfigureAwait(true);
         }

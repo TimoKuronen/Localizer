@@ -109,7 +109,7 @@ public partial class MainWindow : Window
     private void OnTranslationEditRequested(object? sender, EventArgs e)
     {
         var editing = (FocusManager?.GetFocusedElement() as TextBox)?.DataContext as TranslationEditViewModel;
-        if (_viewModel?.FindEditTarget(editing) is { } target)
+        if (_viewModel?.Editor.FindEditTarget(editing) is { } target)
         {
             FocusTranslation(target);
         }
@@ -120,12 +120,12 @@ public partial class MainWindow : Window
         Dispatcher.UIThread.Post(
             () =>
             {
-                if (_viewModel?.SelectedEntry is { } entry)
+                if (_viewModel?.EntryList.SelectedEntry is { } entry)
                 {
                     EntriesGrid.ScrollIntoView(entry, null);
                 }
 
-                if (_viewModel?.FindEditTarget(editing: null) is { } target)
+                if (_viewModel?.Editor.FindEditTarget(editing: null) is { } target)
                 {
                     FocusTranslation(target);
                 }
@@ -159,12 +159,12 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (_viewModel.SelectedEntry is { } entry)
+        if (_viewModel.EntryList.SelectedEntry is { } entry)
         {
             EntriesGrid.ScrollIntoView(entry, null);
         }
 
-        var target = _viewModel.Translations.FirstOrDefault(translation => translation.IsReviewTarget);
+        var target = _viewModel.Editor.Translations.FirstOrDefault(translation => translation.IsReviewTarget);
         if (target is not null)
         {
             TranslationsList.ContainerFromItem(target)?.BringIntoView();

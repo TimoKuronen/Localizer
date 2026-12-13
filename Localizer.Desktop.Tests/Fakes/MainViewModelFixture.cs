@@ -56,7 +56,7 @@ internal sealed class MainViewModelFixture
     }
 
     public TranslationEditViewModel Translation(string locale) =>
-        ViewModel.Translations.Single(translation => translation.Locale == locale);
+        ViewModel.Editor.Translations.Single(translation => translation.Locale == locale);
 
     public void PumpUntil(Func<bool> condition)
     {

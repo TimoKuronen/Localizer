@@ -1,6 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using Localizer.Core.Lifecycle;
+using Localizer.Application.UseCases;
 
 namespace Localizer.Desktop.ViewModels;
 
@@ -14,4 +13,11 @@ public partial class AddEntryViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial string DeveloperNotes { get; set; } = string.Empty;
+
+    public AddCatalogEntryRequest ToRequest() => new()
+    {
+        Key = Key.Trim(),
+        SourceText = SourceText,
+        DeveloperNotes = string.IsNullOrWhiteSpace(DeveloperNotes) ? null : DeveloperNotes.Trim()
+    };
 }

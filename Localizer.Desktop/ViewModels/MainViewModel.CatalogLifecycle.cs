@@ -13,7 +13,7 @@ public partial class MainViewModel
             return;
         }
 
-        var request = await _dialogs.PromptCreateCatalogAsync().ConfigureAwait(true);
+        var request = await _prompts.PromptCreateCatalogAsync().ConfigureAwait(true);
         if (request is null)
         {
             return;
@@ -22,7 +22,7 @@ public partial class MainViewModel
         var result = _session.Create(request);
         if (!result.Succeeded || result.Value is null)
         {
-            await _dialogs.ShowMessageAsync("Create catalog failed", UseCaseErrorText.Format(result)).ConfigureAwait(true);
+            await _messages.ShowMessageAsync("Create catalog failed", UseCaseErrorText.Format(result)).ConfigureAwait(true);
             return;
         }
 
@@ -39,7 +39,7 @@ public partial class MainViewModel
             return;
         }
 
-        var path = await _dialogs.PickOpenCatalogPathAsync(cancellationToken).ConfigureAwait(true);
+        var path = await _pickers.PickOpenCatalogPathAsync(cancellationToken).ConfigureAwait(true);
         if (path is null)
         {
             return;
@@ -55,7 +55,7 @@ public partial class MainViewModel
             var result = await _session.OpenAsync(path, token).ConfigureAwait(true);
             if (!result.Succeeded || result.Value is null)
             {
-                await _dialogs.ShowMessageAsync("Open catalog failed", UseCaseErrorText.Format(result)).ConfigureAwait(true);
+                await _messages.ShowMessageAsync("Open catalog failed", UseCaseErrorText.Format(result)).ConfigureAwait(true);
                 return;
             }
 
@@ -66,33 +66,27 @@ public partial class MainViewModel
     }
 
     // Save only when there are unsaved changes and a known path (Save As handles first path).
-    // Guards repeat CanSave because the keyboard shortcut bypasses the menu item's enabled state.
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanSave))]
     private async Task SaveCatalogAsync(CancellationToken cancellationToken)
     {
-        if (!CanSave || _session.Catalog is null || string.IsNullOrWhiteSpace(_session.Path))
-        {
-            return;
-        }
-
         if (!await CommitPendingEditsAsync().ConfigureAwait(true))
         {
             return;
         }
 
-        await SaveToPathAsync(_session.Path, cancellationToken).ConfigureAwait(true);
+        await SaveToPathAsync(_session.Path!, cancellationToken).ConfigureAwait(true);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanSaveAs))]
     private async Task SaveCatalogAsAsync(CancellationToken cancellationToken)
     {
-        if (!CanSaveAs || _session.Catalog is null || !await CommitPendingEditsAsync().ConfigureAwait(true))
+        if (!await CommitPendingEditsAsync().ConfigureAwait(true))
         {
             return;
         }
 
-        var path = await _dialogs.PickSaveCatalogPathAsync(
-            suggestedFileName: $"{_session.Catalog.CatalogId.Value}.json",
+        var path = await _pickers.PickSaveCatalogPathAsync(
+            suggestedFileName: $"{_session.Catalog!.CatalogId.Value}.json",
             cancellationToken).ConfigureAwait(true);
         if (path is null)
         {
@@ -115,7 +109,7 @@ public partial class MainViewModel
     {
         if (IsBusy)
         {
-            await _dialogs.ShowMessageAsync(
+            await _messages.ShowMessageAsync(
                 "Operation in progress",
                 $"Wait for the current operation to finish, or cancel it, before {action}.").ConfigureAwait(true);
             return false;
@@ -127,7 +121,7 @@ public partial class MainViewModel
         }
 
         var name = _session.Path ?? $"{_session.Catalog.CatalogId.Value} (unsaved)";
-        var choice = await _dialogs
+        var choice = await _prompts
             .PromptUnsavedChangesAsync($"Save changes to {name} before {action}?")
             .ConfigureAwait(true);
 
@@ -146,7 +140,7 @@ public partial class MainViewModel
             return false;
         }
 
-        var path = _session.Path ?? await _dialogs.PickSaveCatalogPathAsync(
+        var path = _session.Path ?? await _pickers.PickSaveCatalogPathAsync(
             suggestedFileName: $"{_session.Catalog.CatalogId.Value}.json",
             cancellationToken).ConfigureAwait(true);
         if (path is null)
@@ -172,7 +166,7 @@ public partial class MainViewModel
             var result = await _session.SaveAsync(path, token).ConfigureAwait(true);
             if (!result.Succeeded)
             {
-                await _dialogs.ShowMessageAsync("Save catalog failed", UseCaseErrorText.Format(result)).ConfigureAwait(true);
+                await _messages.ShowMessageAsync("Save catalog failed", UseCaseErrorText.Format(result)).ConfigureAwait(true);
                 return;
             }
 

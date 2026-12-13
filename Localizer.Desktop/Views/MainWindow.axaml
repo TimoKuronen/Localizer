@@ -53,49 +53,46 @@
         <MenuItem Header="_New..." Command="{Binding NewCatalogCommand}" InputGesture="Ctrl+N" />
         <MenuItem Header="_Open..." Command="{Binding OpenCatalogCommand}" InputGesture="Ctrl+O" />
         <Separator />
-        <MenuItem Header="_Save" Command="{Binding SaveCatalogCommand}" IsEnabled="{Binding CanSave}" InputGesture="Ctrl+S" />
-        <MenuItem Header="Save _As..." Command="{Binding SaveCatalogAsCommand}" IsEnabled="{Binding CanSaveAs}" InputGesture="Ctrl+Shift+S" />
+        <MenuItem Header="_Save" Command="{Binding SaveCatalogCommand}" InputGesture="Ctrl+S" />
+        <MenuItem Header="Save _As..." Command="{Binding SaveCatalogAsCommand}" InputGesture="Ctrl+Shift+S" />
         <Separator />
-        <MenuItem Header="_Import Source Strings..." Command="{Binding ImportSourceStringsCommand}" IsEnabled="{Binding CanRunCatalogCommands}" />
-        <MenuItem Header="Catalog Se_ttings..." Command="{Binding ConfigureCatalogCommand}" IsEnabled="{Binding CanRunCatalogCommands}" />
+        <MenuItem Header="_Import Source Strings..." Command="{Binding ImportSourceStringsCommand}" />
+        <MenuItem Header="Catalog Se_ttings..." Command="{Binding ConfigureCatalogCommand}" />
       </MenuItem>
       <MenuItem Header="_Entry">
-        <MenuItem Header="_Add Entry..." Command="{Binding AddEntryCommand}" IsEnabled="{Binding CanRunCatalogCommands}" />
-        <MenuItem Header="_Remove Entry" Command="{Binding RemoveEntryCommand}" IsEnabled="{Binding CanEditSelectedEntry}" />
+        <MenuItem Header="_Add Entry..." Command="{Binding AddEntryCommand}" />
+        <MenuItem Header="_Remove Entry" Command="{Binding RemoveEntryCommand}" />
         <Separator />
-        <MenuItem Header="_Find in Source..." Command="{Binding FindInSourceCommand}" IsEnabled="{Binding CanRunCatalogCommands}" InputGesture="Ctrl+F" />
+        <MenuItem Header="_Find in Source..." Command="{Binding FindInSourceCommand}" InputGesture="Ctrl+F" />
         <Separator />
         <MenuItem Header="Remove Entries _Not in Source..."
                   Command="{Binding RemoveEntriesNotInSourceCommand}"
-                  IsEnabled="{Binding CanRunCatalogCommands}"
                   ToolTip.Tip="Lists entries whose keys the source file no longer has, so you can remove them." />
       </MenuItem>
       <MenuItem Header="_Review">
-        <MenuItem Header="Draft _Missing/Stale" Command="{Binding DraftMissingAndStaleCommand}" IsEnabled="{Binding CanRunCatalogCommands}" />
-        <MenuItem Header="Draft _All Locales" Command="{Binding DraftAllCommand}" IsEnabled="{Binding CanRunCatalogCommands}" />
-        <MenuItem Header="Draft M_odel..." Command="{Binding ChooseDraftModelCommand}" IsEnabled="{Binding !IsBusy}" />
+        <MenuItem Header="Draft _Missing/Stale" Command="{Binding DraftMissingAndStaleCommand}" />
+        <MenuItem Header="Draft _All Locales" Command="{Binding DraftAllCommand}" />
+        <MenuItem Header="Draft M_odel..." Command="{Binding ChooseDraftModelCommand}" />
         <Separator />
-        <MenuItem Header="_Next to Review" Command="{Binding NextReviewItemCommand}" IsEnabled="{Binding CanRunCatalogCommands}" InputGesture="F6" />
-        <MenuItem Header="_Previous to Review" Command="{Binding PreviousReviewItemCommand}" IsEnabled="{Binding CanRunCatalogCommands}" InputGesture="Shift+F6" />
-        <MenuItem Header="_Edit Translation" Command="{Binding EditTranslationCommand}" IsEnabled="{Binding CanRunCatalogCommands}" InputGesture="F7" />
-        <MenuItem Header="A_pprove Highlighted" Command="{Binding ApproveReviewTargetCommand}" IsEnabled="{Binding CanRunCatalogCommands}" InputGesture="F8" />
+        <MenuItem Header="_Next to Review" Command="{Binding NextReviewItemCommand}" InputGesture="F6" />
+        <MenuItem Header="_Previous to Review" Command="{Binding PreviousReviewItemCommand}" InputGesture="Shift+F6" />
+        <MenuItem Header="_Edit Translation" Command="{Binding EditTranslationCommand}" InputGesture="F7" />
+        <MenuItem Header="A_pprove Highlighted" Command="{Binding ApproveReviewTargetCommand}" InputGesture="F8" />
         <Separator />
         <MenuItem Header="Re-run _Checks"
                   Command="{Binding ValidateCatalogCommand}"
-                  IsEnabled="{Binding CanRunCatalogCommands}"
                   ToolTip.Tip="Checks run automatically after every change; this re-runs them on demand." />
       </MenuItem>
       <MenuItem Header="_Project">
-        <MenuItem Header="_Set Folder..." Command="{Binding SetProjectFolderCommand}" IsEnabled="{Binding CanRunCatalogCommands}" />
+        <MenuItem Header="_Set Folder..." Command="{Binding SetProjectFolderCommand}" />
         <Separator />
-        <MenuItem Header="_Import from Project" Command="{Binding ImportFromProjectCommand}" IsEnabled="{Binding CanRunProjectCommands}" />
-        <MenuItem Header="_Export to Project" Command="{Binding ExportToProjectCommand}" IsEnabled="{Binding CanRunProjectCommands}" />
+        <MenuItem Header="_Import from Project" Command="{Binding ImportFromProjectCommand}" />
+        <MenuItem Header="_Export to Project" Command="{Binding ExportToProjectCommand}" />
       </MenuItem>
       <MenuItem Header="E_xport">
-        <MenuItem Header="_Runtime JSON..." Command="{Binding ExportCatalogCommand}" IsEnabled="{Binding CanRunCatalogCommands}" />
+        <MenuItem Header="_Runtime JSON..." Command="{Binding ExportCatalogCommand}" />
         <MenuItem Header="_Draft Preview JSON..."
                   Command="{Binding ExportDraftPreviewCommand}"
-                  IsEnabled="{Binding CanRunCatalogCommands}"
                   ToolTip.Tip="Writes locale files that also include Draft and Stale text, for testing only." />
       </MenuItem>
       <MenuItem Header="_Help">
@@ -109,19 +106,16 @@
             BorderThickness="0,0,0,1"
             Padding="12,8">
       <StackPanel Orientation="Horizontal" Spacing="8">
-        <Button Content="Save" Command="{Binding SaveCatalogCommand}" IsEnabled="{Binding CanSave}" />
-        <Button Content="Draft Missing/Stale" Command="{Binding DraftMissingAndStaleCommand}" IsEnabled="{Binding CanRunCatalogCommands}" />
+        <Button Content="Save" Command="{Binding SaveCatalogCommand}" />
+        <Button Content="Draft Missing/Stale" Command="{Binding DraftMissingAndStaleCommand}" />
         <Button Content="Import from Project"
                 Command="{Binding ImportFromProjectCommand}"
-                IsEnabled="{Binding CanRunProjectCommands}"
                 IsVisible="{Binding HasProjectFolder}" />
         <Button Content="Export to Project"
                 Command="{Binding ExportToProjectCommand}"
-                IsEnabled="{Binding CanRunProjectCommands}"
                 IsVisible="{Binding HasProjectFolder}" />
         <Button Content="Export JSON"
                 Command="{Binding ExportCatalogCommand}"
-                IsEnabled="{Binding CanRunCatalogCommands}"
                 IsVisible="{Binding !HasProjectFolder}"
                 ToolTip.Tip="Write compact per-locale runtime JSON. Also under Export when a project folder is set." />
       </StackPanel>
@@ -169,8 +163,8 @@
 
         <DataGrid x:Name="EntriesGrid"
                   Grid.Column="0"
-                  ItemsSource="{Binding Entries}"
-                  SelectedItem="{Binding SelectedEntry}"
+                  ItemsSource="{Binding EntryList.Entries}"
+                  SelectedItem="{Binding EntryList.SelectedEntry}"
                   IsReadOnly="True"
                   AutoGenerateColumns="False"
                   CanUserResizeColumns="True"
@@ -188,19 +182,19 @@
         <ScrollViewer Grid.Column="2">
           <StackPanel Spacing="8" Margin="0,0,8,0" IsEnabled="{Binding CanEditSelectedEntry}">
             <TextBlock Text="Entry" FontWeight="SemiBold" />
-            <TextBox Text="{Binding EditorKey}" IsReadOnly="True" PlaceholderText="Key" />
+            <TextBox Text="{Binding Editor.Key}" IsReadOnly="True" PlaceholderText="Key" />
             <TextBlock Text="Source text" />
-            <TextBox Text="{Binding EditorSourceText}"
+            <TextBox Text="{Binding Editor.SourceText}"
                      AcceptsReturn="True"
                      TextWrapping="Wrap"
                      MinHeight="80" />
             <TextBlock Text="Developer notes" />
-            <TextBox Text="{Binding EditorDeveloperNotes}"
+            <TextBox Text="{Binding Editor.DeveloperNotes}"
                      AcceptsReturn="True"
                      TextWrapping="Wrap"
                      MinHeight="60" />
             <TextBlock Text="Translations" FontWeight="SemiBold" Margin="0,8,0,0" />
-            <ItemsControl x:Name="TranslationsList" ItemsSource="{Binding Translations}">
+            <ItemsControl x:Name="TranslationsList" ItemsSource="{Binding Editor.Translations}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:TranslationEditViewModel">
                   <Border Classes="translationRow"
