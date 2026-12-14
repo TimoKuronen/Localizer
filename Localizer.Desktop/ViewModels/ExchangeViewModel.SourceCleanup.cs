@@ -3,17 +3,17 @@ using Localizer.Application.UseCases;
 
 namespace Localizer.Desktop.ViewModels;
 
-public partial class MainViewModel
+public partial class ExchangeViewModel
 {
     [RelayCommand(CanExecute = nameof(CanRunCatalogCommands))]
     private async Task RemoveEntriesNotInSourceAsync(CancellationToken cancellationToken)
     {
-        if (!await CommitPendingEditsAsync().ConfigureAwait(true))
+        if (!await _document.CommitPendingEditsAsync().ConfigureAwait(true))
         {
             return;
         }
 
-        var catalog = _session.Catalog!;
+        var catalog = _document.Session.Catalog!;
 
         var path = await PickComparisonPathAsync(cancellationToken).ConfigureAwait(true);
         if (path is null)
@@ -22,9 +22,9 @@ public partial class MainViewModel
         }
 
         IReadOnlyList<SourceMissingEntry>? missing = null;
-        await RunIoAsync(async token =>
+        await Activity.RunAsync(async token =>
         {
-            var result = await _session.FindEntriesNotInSourceAsync(path, token).ConfigureAwait(true);
+            var result = await _document.Session.FindEntriesNotInSourceAsync(path, token).ConfigureAwait(true);
             if (!result.Succeeded)
             {
                 await _messages
@@ -43,17 +43,18 @@ public partial class MainViewModel
 
         if (missing.Count == 0)
         {
-            StatusText = $"Every catalog entry is listed in {path}.";
+            Activity.StatusText = $"Every catalog entry is listed in {path}.";
             return;
         }
 
         var selected = await _prompts.PromptChecklistAsync(CreateRemovalChecklist(path, missing)).ConfigureAwait(true);
         if (selected is null || selected.Count == 0)
         {
-            StatusText = "No entries removed.";
+            Activity.StatusText = "No entries removed.";
             return;
         }
 
+        var removedCount = 0;
         foreach (var key in selected)
         {
             var removed = _removeEntry.Execute(catalog, key);
@@ -63,18 +64,19 @@ public partial class MainViewModel
                 break;
             }
 
-            IsDirty = true;
+            _document.IsDirty = true;
+            removedCount++;
         }
 
-        RefreshFromCatalog(selectKey: EntryList.SelectedEntry?.Key);
-        RunValidation();
-        StatusText = $"Removed {selected.Count} entries not listed in the source. Save to keep the change.";
+        _document.Refresh(selectKey: _document.EntryList.SelectedEntry?.Key);
+        _document.Validate();
+        Activity.StatusText = $"Removed {removedCount} entries not listed in the source. Save to keep the change.";
     }
 
     // The bound project file is the source when a folder is set; its absence is an error, not a prompt.
     private async Task<string?> PickComparisonPathAsync(CancellationToken cancellationToken)
     {
-        if (_session.ProjectFolderBinding is not { IsConfigured: true } binding)
+        if (_document.Session.ProjectFolderBinding is not { IsConfigured: true } binding)
         {
             return await _pickers.PickComparisonSourcePathAsync(cancellationToken).ConfigureAwait(true);
         }

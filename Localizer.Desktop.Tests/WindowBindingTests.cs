@@ -78,12 +78,12 @@ public sealed class WindowBindingTests
         var cancel = ToolbarButton(window, "Cancel");
         Assert.That(cancel.IsVisible, Is.False);
 
-        window.ViewModel.IsBusy = true;
+        window.ViewModel.Activity.IsBusy = true;
         window.Pump();
         Assert.That(cancel.IsVisible, Is.True);
         Assert.That(ToolbarButton(window, "Draft Missing/Stale").IsEffectivelyEnabled, Is.False);
 
-        window.ViewModel.IsBusy = false;
+        window.ViewModel.Activity.IsBusy = false;
         window.Pump();
         Assert.That(cancel.IsVisible, Is.False);
     }

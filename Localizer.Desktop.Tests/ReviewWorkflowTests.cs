@@ -43,8 +43,8 @@ public sealed class ReviewWorkflowTests
             window.Press(PhysicalKey.F6);
         }
 
-        Assert.That(window.ViewModel.SummaryText, Does.Contain("Draft 0").And.Contain("Approved 3"));
-        Assert.That(window.ViewModel.StatusText, Is.EqualTo("Nothing left to review."));
+        Assert.That(window.ViewModel.Document.SummaryText, Does.Contain("Draft 0").And.Contain("Approved 3"));
+        Assert.That(window.ViewModel.Activity.StatusText, Is.EqualTo("Nothing left to review."));
     }
 
     [AvaloniaTest]
@@ -219,7 +219,7 @@ public sealed class ReviewWorkflowTests
 
         window.Press(PhysicalKey.F8);
         Assert.That(window.Translation("es").IsStale, Is.True);
-        Assert.That(window.ViewModel.StatusText, Does.Contain("again"));
+        Assert.That(window.ViewModel.Activity.StatusText, Does.Contain("again"));
 
         window.Press(PhysicalKey.F8);
         Assert.That(window.Translation("es").IsApproved, Is.True);
@@ -278,16 +278,16 @@ public sealed class ReviewWorkflowTests
     public void Typing_EnablesSaveAndSaveWritesTheEdit()
     {
         using var window = ReviewWindowHarness.Open(CreateCatalog(["es"], ("a", "es")));
-        Assert.That(window.ViewModel.CanSave, Is.False);
+        Assert.That(window.ViewModel.Commands.CanSave, Is.False);
 
         window.ClickTranslationText("es");
         window.Type("X");
         var edited = window.Translation("es").Text;
-        Assert.That(window.ViewModel.CanSave, Is.True);
+        Assert.That(window.ViewModel.Commands.CanSave, Is.True);
         Assert.That(window.ViewModel.WindowTitle, Does.EndWith("*"));
 
         window.Press(PhysicalKey.S, RawInputModifiers.Control);
-        window.PumpUntil(() => !window.ViewModel.IsDirty);
+        window.PumpUntil(() => !window.ViewModel.Document.IsDirty);
 
         var saved = window.ReadSavedCatalog().Entries[EntryKey.Create("a")].Translations[Locale.Create("es")];
         Assert.That(saved.Text, Is.EqualTo(edited));
@@ -304,7 +304,7 @@ public sealed class ReviewWorkflowTests
         window.Type("X");
 
         window.Press(PhysicalKey.S, RawInputModifiers.Control);
-        window.PumpUntil(() => !window.ViewModel.IsBusy && !window.ViewModel.IsDirty);
+        window.PumpUntil(() => !window.ViewModel.Activity.IsBusy && !window.ViewModel.Document.IsDirty);
 
         Assert.That(window.FocusedElement, Is.SameAs(box));
     }
@@ -318,8 +318,8 @@ public sealed class ReviewWorkflowTests
         using var window = ReviewWindowHarness.Open(catalog);
 
         window.ClickTranslationText("es");
-        window.ViewModel.DraftMissingAndStaleCommand.Execute(null);
-        window.PumpUntil(() => !window.ViewModel.IsBusy);
+        window.ViewModel.Drafting.DraftMissingAndStaleCommand.Execute(null);
+        window.PumpUntil(() => !window.ViewModel.Activity.IsBusy);
         window.Press(PhysicalKey.ArrowDown);
 
         Assert.That(window.SelectedKey, Is.EqualTo("b"));
@@ -334,8 +334,8 @@ public sealed class ReviewWorkflowTests
 
         window.ClickTranslationText("es");
         window.Type("Empezar");
-        window.ViewModel.DraftMissingAndStaleCommand.Execute(null);
-        window.PumpUntil(() => !window.ViewModel.IsBusy);
+        window.ViewModel.Drafting.DraftMissingAndStaleCommand.Execute(null);
+        window.PumpUntil(() => !window.ViewModel.Activity.IsBusy);
 
         Assert.That(window.Translation("es").Text, Is.EqualTo("Empezar"));
         Assert.That(window.Translation("es").IsDraft, Is.True);
@@ -348,14 +348,14 @@ public sealed class ReviewWorkflowTests
         AddEntry(catalog, "a", "Start");
         AddEntry(catalog, "b", "Stop");
         using var window = ReviewWindowHarness.Open(catalog);
-        Assert.That(window.ViewModel.SummaryText, Does.Contain("Missing 2"));
+        Assert.That(window.ViewModel.Document.SummaryText, Does.Contain("Missing 2"));
 
         window.ClickTranslationText("es");
         window.Type("Empezar");
-        window.ViewModel.EntryList.SelectedEntry = window.ViewModel.EntryList.Entries[1];
+        window.ViewModel.Document.EntryList.SelectedEntry = window.ViewModel.Document.EntryList.Entries[1];
         window.Pump();
 
-        Assert.That(window.ViewModel.SummaryText, Does.Contain("Missing 1").And.Contain("Draft 1"));
+        Assert.That(window.ViewModel.Document.SummaryText, Does.Contain("Missing 1").And.Contain("Draft 1"));
     }
 
     private static Catalog CreateCatalog(string[] locales, params (string Key, string Locale)[] drafts)

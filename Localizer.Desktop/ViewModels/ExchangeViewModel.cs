@@ -1,12 +1,67 @@
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Localizer.Application.Persistence;
 using Localizer.Application.Project;
 using Localizer.Application.UseCases;
+using Localizer.Desktop.Services;
 
 namespace Localizer.Desktop.ViewModels;
 
-public partial class MainViewModel
+/// <summary>
+/// Exchanging the catalog with files: project folder, imports, exports and source cleanup.
+/// </summary>
+public partial class ExchangeViewModel : ViewModelBase
 {
+    private const string NoProjectFolderText = "No project folder";
+    private const string NoProjectFolderToolTip = "Set a project folder to import and export Unity CSV.";
+
+    private readonly CatalogDocumentViewModel _document;
+    private readonly IFilePickers _pickers;
+    private readonly IPrompts _prompts;
+    private readonly IMessageWindows _messages;
+    private readonly RemoveCatalogEntryUseCase _removeEntry;
+
+    private ActivityViewModel Activity => _document.Activity;
+
+    public ExchangeViewModel(
+        CatalogDocumentViewModel document,
+        IFilePickers pickers,
+        IPrompts prompts,
+        IMessageWindows messages,
+        RemoveCatalogEntryUseCase removeEntry)
+    {
+        _document = document;
+        _pickers = pickers;
+        _prompts = prompts;
+        _messages = messages;
+        _removeEntry = removeEntry;
+        document.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(CatalogDocumentViewModel.CanRunCatalogCommands))
+            {
+                SetProjectFolderCommand.NotifyCanExecuteChanged();
+                ImportSourceStringsCommand.NotifyCanExecuteChanged();
+                ExportCatalogCommand.NotifyCanExecuteChanged();
+                ExportDraftPreviewCommand.NotifyCanExecuteChanged();
+                RemoveEntriesNotInSourceCommand.NotifyCanExecuteChanged();
+                NotifyProjectCommands();
+            }
+        };
+    }
+
+    [ObservableProperty]
+    public partial bool HasProjectFolder { get; set; }
+
+    [ObservableProperty]
+    public partial string ProjectFolderText { get; set; } = NoProjectFolderText;
+
+    [ObservableProperty]
+    public partial string ProjectFolderToolTip { get; set; } = NoProjectFolderToolTip;
+
+    public bool CanRunProjectCommands => HasProjectFolder && !Activity.IsBusy;
+
+    private bool CanRunCatalogCommands => _document.CanRunCatalogCommands;
+
     [RelayCommand(CanExecute = nameof(CanRunCatalogCommands))]
     private async Task SetProjectFolderAsync(CancellationToken cancellationToken)
     {
@@ -17,18 +72,18 @@ public partial class MainViewModel
         }
 
         var binding = await _prompts
-            .PromptProjectFolderAsync(folder, _session.ProjectFolderBinding)
+            .PromptProjectFolderAsync(folder, _document.Session.ProjectFolderBinding)
             .ConfigureAwait(true);
         if (binding is null)
         {
             return;
         }
 
-        binding = binding with { CatalogId = _session.Catalog!.CatalogId.Value };
+        binding = binding with { CatalogId = _document.Session.Catalog!.CatalogId.Value };
 
         try
         {
-            await _session.SaveProjectFolderBindingAsync(binding, cancellationToken).ConfigureAwait(true);
+            await _document.Session.SaveProjectFolderBindingAsync(binding, cancellationToken).ConfigureAwait(true);
         }
         catch (SettingsStoreException exception)
         {
@@ -37,18 +92,18 @@ public partial class MainViewModel
         }
 
         ApplyProjectFolderBinding(binding);
-        StatusText = $"Project folder set to {folder}.";
+        Activity.StatusText = $"Project folder set to {folder}.";
     }
 
     [RelayCommand(CanExecute = nameof(CanRunProjectCommands))]
     private async Task ImportFromProjectAsync(CancellationToken cancellationToken)
     {
-        if (!await CommitPendingEditsAsync().ConfigureAwait(true))
+        if (!await _document.CommitPendingEditsAsync().ConfigureAwait(true))
         {
             return;
         }
 
-        var importPath = _session.ProjectFolderBinding!.ImportFilePath;
+        var importPath = _document.Session.ProjectFolderBinding!.ImportFilePath;
         if (!File.Exists(importPath))
         {
             await _messages.ShowMessageAsync(
@@ -57,9 +112,9 @@ public partial class MainViewModel
             return;
         }
 
-        await RunIoAsync(async token =>
+        await Activity.RunAsync(async token =>
         {
-            var outcome = await _session.ImportStringTableCsvAsync(importPath, token).ConfigureAwait(true);
+            var outcome = await _document.Session.ImportStringTableCsvAsync(importPath, token).ConfigureAwait(true);
             if (!outcome.Result.Succeeded)
             {
                 await _messages.ShowMessageAsync(
@@ -68,10 +123,10 @@ public partial class MainViewModel
                 return;
             }
 
-            IsDirty = true;
-            RefreshFromCatalog(selectKey: EntryList.SelectedEntry?.Key);
-            RunValidation();
-            StatusText =
+            _document.IsDirty = true;
+            _document.Refresh(selectKey: _document.EntryList.SelectedEntry?.Key);
+            _document.Validate();
+            Activity.StatusText =
                 $"Imported Unity CSV from {importPath}. Added {outcome.MergeOutcome.AddedCount}, updated {outcome.MergeOutcome.UpdatedCount}, unchanged {outcome.MergeOutcome.UnchangedCount}.";
         }, cancellationToken).ConfigureAwait(true);
     }
@@ -79,7 +134,7 @@ public partial class MainViewModel
     [RelayCommand(CanExecute = nameof(CanRunCatalogCommands))]
     private async Task ImportSourceStringsAsync(CancellationToken cancellationToken)
     {
-        if (!await CommitPendingEditsAsync().ConfigureAwait(true))
+        if (!await _document.CommitPendingEditsAsync().ConfigureAwait(true))
         {
             return;
         }
@@ -90,9 +145,9 @@ public partial class MainViewModel
             return;
         }
 
-        await RunIoAsync(async token =>
+        await Activity.RunAsync(async token =>
         {
-            var outcome = await _session.ImportSourceStringsAsync(path, token).ConfigureAwait(true);
+            var outcome = await _document.Session.ImportSourceStringsAsync(path, token).ConfigureAwait(true);
             if (!outcome.Result.Succeeded)
             {
                 var message = string.IsNullOrWhiteSpace(outcome.Result.ErrorCode)
@@ -102,10 +157,10 @@ public partial class MainViewModel
                 return;
             }
 
-            IsDirty = true;
-            RefreshFromCatalog(selectKey: EntryList.SelectedEntry?.Key);
-            RunValidation();
-            StatusText =
+            _document.IsDirty = true;
+            _document.Refresh(selectKey: _document.EntryList.SelectedEntry?.Key);
+            _document.Validate();
+            Activity.StatusText =
                 $"Imported source strings from {path}. Added {outcome.AddedCount}, updated {outcome.UpdatedCount}, unchanged {outcome.UnchangedCount}.";
         }, cancellationToken).ConfigureAwait(true);
     }
@@ -113,36 +168,36 @@ public partial class MainViewModel
     [RelayCommand(CanExecute = nameof(CanRunProjectCommands))]
     private async Task ExportToProjectAsync(CancellationToken cancellationToken)
     {
-        if (!await CommitPendingEditsAsync().ConfigureAwait(true))
+        if (!await _document.CommitPendingEditsAsync().ConfigureAwait(true))
         {
             return;
         }
 
-        var exportPath = _session.ProjectFolderBinding!.ExportFilePath;
+        var exportPath = _document.Session.ProjectFolderBinding!.ExportFilePath;
 
-        await RunIoAsync(async token =>
+        await Activity.RunAsync(async token =>
         {
-            var outcome = await _session.ExportStringTableCsvAsync(exportPath, token).ConfigureAwait(true);
+            var outcome = await _document.Session.ExportStringTableCsvAsync(exportPath, token).ConfigureAwait(true);
             if (!outcome.Result.Succeeded)
             {
                 await _messages.ShowMessageAsync("Export failed", UseCaseErrorText.Format(outcome.Result)).ConfigureAwait(true);
                 return;
             }
 
-            StatusText = $"Exported Unity CSV to {exportPath}.";
+            Activity.StatusText = $"Exported Unity CSV to {exportPath}.";
             await _messages.ShowMessageAsync("Export complete", exportPath).ConfigureAwait(true);
         }, cancellationToken).ConfigureAwait(true);
     }
 
     // The catalog is usable without its project folder, so unreadable settings are reported and
     // the catalog stays open with no folder bound.
-    private async Task LoadProjectFolderBindingAsync(string catalogId)
+    public async Task LoadProjectFolderBindingAsync(string catalogId)
     {
         ProjectFolderBinding? binding = null;
         string? failure = null;
         try
         {
-            binding = await _session.LoadProjectFolderBindingAsync(catalogId).ConfigureAwait(true);
+            binding = await _document.Session.LoadProjectFolderBindingAsync(catalogId).ConfigureAwait(true);
         }
         catch (SettingsStoreException exception)
         {
@@ -175,5 +230,14 @@ public partial class MainViewModel
     {
         var name = Path.GetFileName(Path.TrimEndingDirectorySeparator(folderPath));
         return string.IsNullOrEmpty(name) ? folderPath : name;
+    }
+
+    partial void OnHasProjectFolderChanged(bool value) => NotifyProjectCommands();
+
+    private void NotifyProjectCommands()
+    {
+        OnPropertyChanged(nameof(CanRunProjectCommands));
+        ImportFromProjectCommand.NotifyCanExecuteChanged();
+        ExportToProjectCommand.NotifyCanExecuteChanged();
     }
 }

@@ -13,8 +13,8 @@ public sealed class MainViewModelDiagnosticsTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(fixture.ViewModel.Diagnostics, Is.Empty);
-            Assert.That(fixture.ViewModel.DiagnosticsHeaderText, Is.EqualTo("Diagnostics: none"));
+            Assert.That(fixture.ViewModel.Document.Diagnostics, Is.Empty);
+            Assert.That(fixture.ViewModel.Document.DiagnosticsHeaderText, Is.EqualTo("Diagnostics: none"));
         });
     }
 
@@ -27,10 +27,10 @@ public sealed class MainViewModelDiagnosticsTests
 
         var fixture = MainViewModelFixture.Open(catalog);
 
-        var errors = fixture.ViewModel.Diagnostics.Count(row => row.Severity == "Error");
+        var errors = fixture.ViewModel.Document.Diagnostics.Count(row => row.Severity == "Error");
         Assert.That(errors, Is.GreaterThan(0));
         Assert.That(
-            fixture.ViewModel.DiagnosticsHeaderText,
+            fixture.ViewModel.Document.DiagnosticsHeaderText,
             Does.StartWith(errors == 1 ? "Diagnostics: 1 error" : $"Diagnostics: {errors} errors"));
     }
 
@@ -43,7 +43,7 @@ public sealed class MainViewModelDiagnosticsTests
         var fixture = MainViewModelFixture.Open(catalog);
 
         Assert.That(
-            fixture.ViewModel.SummaryText,
+            fixture.ViewModel.Document.SummaryText,
             Is.EqualTo("Entries 3 | Missing 2 | Stale 0 | Draft 1 | Approved 0"));
     }
 }

@@ -13,7 +13,7 @@ public sealed class MainViewModelSettingsTests
     {
         var fixture = MainViewModelFixture.Open(CatalogBuilder.WithEntries(["es", "fr"], "a"));
 
-        fixture.ViewModel.ConfigureCatalogCommand.Execute(null);
+        fixture.ViewModel.Commands.ConfigureCatalogCommand.Execute(null);
         fixture.Pump();
 
         var current = fixture.Dialogs.PromptedSettings;
@@ -32,16 +32,16 @@ public sealed class MainViewModelSettingsTests
         var fixture = MainViewModelFixture.Open(CatalogBuilder.WithEntries(["es"], "a"));
         fixture.Dialogs.SettingsResult = Settings("en", ["es", "fr"], MessageSyntaxProfile.Plain);
 
-        fixture.ViewModel.ConfigureCatalogCommand.Execute(null);
-        fixture.PumpUntil(() => fixture.ViewModel.IsDirty);
+        fixture.ViewModel.Commands.ConfigureCatalogCommand.Execute(null);
+        fixture.PumpUntil(() => fixture.ViewModel.Document.IsDirty);
 
         Assert.Multiple(() =>
         {
             Assert.That(
-                fixture.ViewModel.Editor.Translations.Select(translation => translation.Locale),
+                fixture.ViewModel.Document.Editor.Translations.Select(translation => translation.Locale),
                 Is.EqualTo(new[] { "es", "fr" }));
-            Assert.That(fixture.ViewModel.StatusText, Is.EqualTo("Updated catalog settings."));
-            Assert.That(fixture.ViewModel.EntryList.Entries.Single().LocaleStatuses, Does.Contain("fr:Missing"));
+            Assert.That(fixture.ViewModel.Activity.StatusText, Is.EqualTo("Updated catalog settings."));
+            Assert.That(fixture.ViewModel.Document.EntryList.Entries.Single().LocaleStatuses, Does.Contain("fr:Missing"));
         });
     }
 
@@ -53,8 +53,8 @@ public sealed class MainViewModelSettingsTests
         var fixture = MainViewModelFixture.Open(catalog);
         fixture.Dialogs.SettingsResult = Settings("en", ["es"], MessageSyntaxProfile.Composite);
 
-        fixture.ViewModel.ConfigureCatalogCommand.Execute(null);
-        fixture.PumpUntil(() => fixture.ViewModel.IsDirty);
+        fixture.ViewModel.Commands.ConfigureCatalogCommand.Execute(null);
+        fixture.PumpUntil(() => fixture.ViewModel.Document.IsDirty);
 
         Assert.That(fixture.Translation("es").Status, Is.EqualTo("Stale"));
     }
@@ -65,13 +65,13 @@ public sealed class MainViewModelSettingsTests
         var fixture = MainViewModelFixture.Open(CatalogBuilder.WithEntries(["es"], "a"));
         fixture.Dialogs.SettingsResult = Settings("en", ["es"], MessageSyntaxProfile.Plain);
 
-        fixture.ViewModel.ConfigureCatalogCommand.Execute(null);
+        fixture.ViewModel.Commands.ConfigureCatalogCommand.Execute(null);
         fixture.Pump();
 
         Assert.Multiple(() =>
         {
-            Assert.That(fixture.ViewModel.IsDirty, Is.False);
-            Assert.That(fixture.ViewModel.StatusText, Is.EqualTo("Catalog settings unchanged."));
+            Assert.That(fixture.ViewModel.Document.IsDirty, Is.False);
+            Assert.That(fixture.ViewModel.Activity.StatusText, Is.EqualTo("Catalog settings unchanged."));
         });
     }
 
@@ -81,11 +81,11 @@ public sealed class MainViewModelSettingsTests
         var fixture = MainViewModelFixture.Open(CatalogBuilder.WithEntries(["es"], "a"));
         fixture.Dialogs.SettingsResult = null;
 
-        fixture.ViewModel.ConfigureCatalogCommand.Execute(null);
+        fixture.ViewModel.Commands.ConfigureCatalogCommand.Execute(null);
         fixture.Pump();
 
-        Assert.That(fixture.ViewModel.IsDirty, Is.False);
-        Assert.That(fixture.ViewModel.Editor.Translations.Select(translation => translation.Locale), Is.EqualTo(new[] { "es" }));
+        Assert.That(fixture.ViewModel.Document.IsDirty, Is.False);
+        Assert.That(fixture.ViewModel.Document.Editor.Translations.Select(translation => translation.Locale), Is.EqualTo(new[] { "es" }));
     }
 
     [AvaloniaTest]
@@ -94,13 +94,13 @@ public sealed class MainViewModelSettingsTests
         var fixture = MainViewModelFixture.Open(CatalogBuilder.WithEntries(["es"], "a"));
         fixture.Dialogs.SettingsResult = Settings("en", [], MessageSyntaxProfile.Plain);
 
-        fixture.ViewModel.ConfigureCatalogCommand.Execute(null);
+        fixture.ViewModel.Commands.ConfigureCatalogCommand.Execute(null);
         fixture.Pump();
 
         Assert.Multiple(() =>
         {
             Assert.That(fixture.Dialogs.Messages, Has.Some.Contains("Catalog settings failed"));
-            Assert.That(fixture.ViewModel.IsDirty, Is.False);
+            Assert.That(fixture.ViewModel.Document.IsDirty, Is.False);
             Assert.That(fixture.Translation("es"), Is.Not.Null);
         });
     }

@@ -14,13 +14,13 @@ public sealed class MatchingApprovalTests
     {
         using var window = ReviewWindowHarness.Open(CreateCatalog());
         window.Dialogs.ChecklistAnswer = checklist => checklist.SelectedIds;
-        Assert.That(window.ViewModel.EntryList.Entries.Select(entry => entry.SameSource), Is.EqualTo(new[] { "x2", "x2", "" }));
+        Assert.That(window.ViewModel.Document.EntryList.Entries.Select(entry => entry.SameSource), Is.EqualTo(new[] { "x2", "x2", "" }));
 
         window.Press(PhysicalKey.F8);
 
         Assert.That(window.Dialogs.Checklists.Single().Items.Single().Id, Is.EqualTo("b"));
-        Assert.That(window.ViewModel.SummaryText, Does.Contain("Approved 2"));
-        Assert.That(window.ViewModel.EntryList.Entries[1].LocaleStatuses, Is.EqualTo("es:Approved"));
+        Assert.That(window.ViewModel.Document.SummaryText, Does.Contain("Approved 2"));
+        Assert.That(window.ViewModel.Document.EntryList.Entries[1].LocaleStatuses, Is.EqualTo("es:Approved"));
     }
 
     [AvaloniaTest]
@@ -30,7 +30,7 @@ public sealed class MatchingApprovalTests
 
         window.Press(PhysicalKey.F8);
 
-        Assert.That(window.ViewModel.SummaryText, Does.Contain("Approved 1"));
+        Assert.That(window.ViewModel.Document.SummaryText, Does.Contain("Approved 1"));
     }
 
     [AvaloniaTest]

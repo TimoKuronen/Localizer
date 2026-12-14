@@ -13,8 +13,8 @@ public sealed class MainViewModelUnsavedChangesTests
         var fixture = MainViewModelFixture.Open(CatalogBuilder.WithEntries(["es"], "a"));
         var picksBefore = fixture.Dialogs.OpenPickCount;
 
-        fixture.ViewModel.OpenCatalogCommand.Execute(null);
-        fixture.PumpUntil(() => fixture.Dialogs.OpenPickCount == picksBefore + 1 && !fixture.ViewModel.IsBusy);
+        fixture.ViewModel.Commands.OpenCatalogCommand.Execute(null);
+        fixture.PumpUntil(() => fixture.Dialogs.OpenPickCount == picksBefore + 1 && !fixture.ViewModel.Activity.IsBusy);
 
         Assert.That(fixture.Dialogs.UnsavedPromptCount, Is.Zero);
     }
@@ -26,14 +26,14 @@ public sealed class MainViewModelUnsavedChangesTests
         var picksBefore = fixture.Dialogs.OpenPickCount;
         fixture.Dialogs.UnsavedChoice = UnsavedChangesChoice.Cancel;
 
-        fixture.ViewModel.OpenCatalogCommand.Execute(null);
+        fixture.ViewModel.Commands.OpenCatalogCommand.Execute(null);
         fixture.Pump();
 
         Assert.Multiple(() =>
         {
             Assert.That(fixture.Dialogs.UnsavedPromptCount, Is.EqualTo(1));
             Assert.That(fixture.Dialogs.OpenPickCount, Is.EqualTo(picksBefore));
-            Assert.That(fixture.ViewModel.HasUnsavedChanges, Is.True);
+            Assert.That(fixture.ViewModel.Document.HasUnsavedChanges, Is.True);
             Assert.That(fixture.Store.SavedPaths, Is.Empty);
         });
     }
@@ -45,13 +45,13 @@ public sealed class MainViewModelUnsavedChangesTests
         var picksBefore = fixture.Dialogs.OpenPickCount;
         fixture.Dialogs.UnsavedChoice = UnsavedChangesChoice.Discard;
 
-        fixture.ViewModel.OpenCatalogCommand.Execute(null);
-        fixture.PumpUntil(() => fixture.Dialogs.OpenPickCount == picksBefore + 1 && !fixture.ViewModel.IsBusy);
+        fixture.ViewModel.Commands.OpenCatalogCommand.Execute(null);
+        fixture.PumpUntil(() => fixture.Dialogs.OpenPickCount == picksBefore + 1 && !fixture.ViewModel.Activity.IsBusy);
 
         Assert.Multiple(() =>
         {
             Assert.That(fixture.Store.SavedPaths, Is.Empty);
-            Assert.That(fixture.ViewModel.HasUnsavedChanges, Is.False);
+            Assert.That(fixture.ViewModel.Document.HasUnsavedChanges, Is.False);
         });
     }
 
@@ -62,8 +62,8 @@ public sealed class MainViewModelUnsavedChangesTests
         var picksBefore = fixture.Dialogs.OpenPickCount;
         fixture.Dialogs.UnsavedChoice = UnsavedChangesChoice.Save;
 
-        fixture.ViewModel.OpenCatalogCommand.Execute(null);
-        fixture.PumpUntil(() => fixture.Dialogs.OpenPickCount == picksBefore + 1 && !fixture.ViewModel.IsBusy);
+        fixture.ViewModel.Commands.OpenCatalogCommand.Execute(null);
+        fixture.PumpUntil(() => fixture.Dialogs.OpenPickCount == picksBefore + 1 && !fixture.ViewModel.Activity.IsBusy);
 
         Assert.Multiple(() =>
         {
@@ -78,7 +78,7 @@ public sealed class MainViewModelUnsavedChangesTests
         var fixture = DirtyOpenCatalog();
         fixture.Dialogs.UnsavedChoice = UnsavedChangesChoice.Cancel;
 
-        fixture.ViewModel.NewCatalogCommand.Execute(null);
+        fixture.ViewModel.Commands.NewCatalogCommand.Execute(null);
         fixture.Pump();
 
         Assert.That(fixture.Dialogs.CreatePromptCount, Is.Zero);
@@ -90,7 +90,7 @@ public sealed class MainViewModelUnsavedChangesTests
         var fixture = DirtyOpenCatalog();
         fixture.Dialogs.UnsavedChoice = UnsavedChangesChoice.Discard;
 
-        fixture.ViewModel.NewCatalogCommand.Execute(null);
+        fixture.ViewModel.Commands.NewCatalogCommand.Execute(null);
         fixture.PumpUntil(() => fixture.Dialogs.CreatePromptCount == 1);
 
         Assert.That(fixture.Store.SavedPaths, Is.Empty);
@@ -104,14 +104,14 @@ public sealed class MainViewModelUnsavedChangesTests
         fixture.Dialogs.SavePath = null;
         var createsBefore = fixture.Dialogs.CreatePromptCount;
 
-        fixture.ViewModel.NewCatalogCommand.Execute(null);
+        fixture.ViewModel.Commands.NewCatalogCommand.Execute(null);
         fixture.Pump();
 
         Assert.Multiple(() =>
         {
             Assert.That(fixture.Dialogs.SavePickCount, Is.EqualTo(1));
             Assert.That(fixture.Dialogs.CreatePromptCount, Is.EqualTo(createsBefore));
-            Assert.That(fixture.ViewModel.IsDirty, Is.True);
+            Assert.That(fixture.ViewModel.Document.IsDirty, Is.True);
         });
     }
 
@@ -123,7 +123,7 @@ public sealed class MainViewModelUnsavedChangesTests
         fixture.Dialogs.SavePath = "memory/picked.json";
         var createsBefore = fixture.Dialogs.CreatePromptCount;
 
-        fixture.ViewModel.NewCatalogCommand.Execute(null);
+        fixture.ViewModel.Commands.NewCatalogCommand.Execute(null);
         fixture.PumpUntil(() => fixture.Dialogs.CreatePromptCount == createsBefore + 1);
 
         Assert.That(fixture.Store.SavedPaths, Is.EqualTo(new[] { "memory/picked.json" }));
@@ -135,7 +135,7 @@ public sealed class MainViewModelUnsavedChangesTests
         var fixture = DirtyOpenCatalog();
         fixture.Dialogs.UnsavedChoice = UnsavedChangesChoice.Cancel;
 
-        fixture.ViewModel.OpenCatalogCommand.Execute(null);
+        fixture.ViewModel.Commands.OpenCatalogCommand.Execute(null);
         fixture.Pump();
 
         Assert.That(
@@ -193,7 +193,7 @@ public sealed class MainViewModelUnsavedChangesTests
         var fixture = MainViewModelFixture.Open(CatalogBuilder.WithEntries(["es"], "a"));
         fixture.Translation("es").Text = "Hola";
 
-        Assert.That(fixture.ViewModel.HasUnsavedChanges, Is.True);
+        Assert.That(fixture.ViewModel.Document.HasUnsavedChanges, Is.True);
     }
 
     [AvaloniaTest]
@@ -201,12 +201,12 @@ public sealed class MainViewModelUnsavedChangesTests
     {
         var fixture = DirtyOpenCatalog();
         fixture.Drafts.Gate = new TaskCompletionSource();
-        fixture.ViewModel.DraftAllCommand.Execute(null);
-        fixture.PumpUntil(() => fixture.ViewModel.IsBusy);
+        fixture.ViewModel.Drafting.DraftAllCommand.Execute(null);
+        fixture.PumpUntil(() => fixture.ViewModel.Activity.IsBusy);
 
         var allowed = Confirm(fixture);
         fixture.Drafts.Gate.SetResult();
-        fixture.PumpUntil(() => !fixture.ViewModel.IsBusy);
+        fixture.PumpUntil(() => !fixture.ViewModel.Activity.IsBusy);
 
         Assert.Multiple(() =>
         {
@@ -232,14 +232,14 @@ public sealed class MainViewModelUnsavedChangesTests
             SourceLocale = "en",
             RequiredLocales = ["es"]
         };
-        fixture.ViewModel.NewCatalogCommand.Execute(null);
-        fixture.PumpUntil(() => fixture.ViewModel.HasCatalog);
+        fixture.ViewModel.Commands.NewCatalogCommand.Execute(null);
+        fixture.PumpUntil(() => fixture.ViewModel.Document.HasCatalog);
         return fixture;
     }
 
     private static bool Confirm(MainViewModelFixture fixture)
     {
-        var task = fixture.ViewModel.ConfirmCloseAsync();
+        var task = fixture.ViewModel.Commands.ConfirmCloseAsync();
         fixture.PumpUntil(() => task.IsCompleted);
         return task.Result;
     }

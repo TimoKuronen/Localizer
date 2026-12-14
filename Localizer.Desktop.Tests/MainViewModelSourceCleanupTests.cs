@@ -15,8 +15,8 @@ public sealed class MainViewModelSourceCleanupTests
         var fixture = OpenWithSource(SourceWithOnlyA);
         fixture.Dialogs.ChecklistAnswer = _ => ["b"];
 
-        fixture.ViewModel.RemoveEntriesNotInSourceCommand.Execute(null);
-        fixture.PumpUntil(() => fixture.ViewModel.IsDirty);
+        fixture.ViewModel.Exchange.RemoveEntriesNotInSourceCommand.Execute(null);
+        fixture.PumpUntil(() => fixture.ViewModel.Document.IsDirty);
 
         var checklist = fixture.Dialogs.Checklists.Single();
         Assert.Multiple(() =>
@@ -24,8 +24,20 @@ public sealed class MainViewModelSourceCleanupTests
             Assert.That(checklist.Items.Select(item => item.Id), Is.EqualTo(new[] { "b", "c" }));
             Assert.That(checklist.Items.All(item => item.IsSelected), Is.True);
             Assert.That(checklist.ConfirmIsDefault, Is.False);
-            Assert.That(fixture.ViewModel.EntryList.Entries.Select(entry => entry.Key), Is.EqualTo(new[] { "a", "c" }));
+            Assert.That(fixture.ViewModel.Document.EntryList.Entries.Select(entry => entry.Key), Is.EqualTo(new[] { "a", "c" }));
         });
+    }
+
+    [AvaloniaTest]
+    public void RemovalThatStopsEarly_ReportsOnlyTheEntriesRemoved()
+    {
+        var fixture = OpenWithSource(SourceWithOnlyA);
+        fixture.Dialogs.ChecklistAnswer = _ => ["b", "gone", "c"];
+
+        fixture.ViewModel.Exchange.RemoveEntriesNotInSourceCommand.Execute(null);
+        fixture.PumpUntil(() => fixture.ViewModel.Activity.StatusText.StartsWith("Removed", StringComparison.Ordinal));
+
+        Assert.That(fixture.ViewModel.Activity.StatusText, Does.StartWith("Removed 1 entries"));
     }
 
     [AvaloniaTest]
@@ -33,11 +45,11 @@ public sealed class MainViewModelSourceCleanupTests
     {
         var fixture = OpenWithSource(SourceWithOnlyA);
 
-        fixture.ViewModel.RemoveEntriesNotInSourceCommand.Execute(null);
-        fixture.PumpUntil(() => fixture.Dialogs.Checklists.Count > 0 && !fixture.ViewModel.IsBusy);
+        fixture.ViewModel.Exchange.RemoveEntriesNotInSourceCommand.Execute(null);
+        fixture.PumpUntil(() => fixture.Dialogs.Checklists.Count > 0 && !fixture.ViewModel.Activity.IsBusy);
 
-        Assert.That(fixture.ViewModel.EntryList.Entries, Has.Count.EqualTo(3));
-        Assert.That(fixture.ViewModel.IsDirty, Is.False);
+        Assert.That(fixture.ViewModel.Document.EntryList.Entries, Has.Count.EqualTo(3));
+        Assert.That(fixture.ViewModel.Document.IsDirty, Is.False);
     }
 
     [AvaloniaTest]
@@ -52,7 +64,7 @@ public sealed class MainViewModelSourceCleanupTests
         };
         var fixture = MainViewModelFixture.Open(CatalogBuilder.WithEntries(["es"], "a"), binding);
 
-        fixture.ViewModel.RemoveEntriesNotInSourceCommand.Execute(null);
+        fixture.ViewModel.Exchange.RemoveEntriesNotInSourceCommand.Execute(null);
         fixture.PumpUntil(() => fixture.Dialogs.Messages.Count > 0);
 
         Assert.That(fixture.Dialogs.ComparisonPickCount, Is.Zero);

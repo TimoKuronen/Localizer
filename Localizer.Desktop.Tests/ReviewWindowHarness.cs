@@ -39,8 +39,8 @@ internal sealed class ReviewWindowHarness : IDisposable
         Window = new MainWindow { DataContext = ViewModel };
         Window.Show();
 
-        ViewModel.OpenCatalogCommand.Execute(null);
-        PumpUntil(() => ViewModel.EntryList.Entries.Count > 0);
+        ViewModel.Commands.OpenCatalogCommand.Execute(null);
+        PumpUntil(() => ViewModel.Document.EntryList.Entries.Count > 0);
     }
 
     public string CatalogPath { get; }
@@ -53,10 +53,10 @@ internal sealed class ReviewWindowHarness : IDisposable
 
     public IReadOnlyList<string> Messages => _dialogs.Messages;
 
-    public string? SelectedKey => ViewModel.EntryList.SelectedEntry?.Key;
+    public string? SelectedKey => ViewModel.Document.EntryList.SelectedEntry?.Key;
 
     public string? ReviewTarget =>
-        ViewModel.Editor.Translations.FirstOrDefault(translation => translation.IsReviewTarget)?.Locale;
+        ViewModel.Document.Editor.Translations.FirstOrDefault(translation => translation.IsReviewTarget)?.Locale;
 
     public object? FocusedElement => Window.FocusManager?.GetFocusedElement();
 
@@ -92,7 +92,7 @@ internal sealed class ReviewWindowHarness : IDisposable
             .Single(box => box.DataContext is TranslationEditViewModel row && row.Locale == locale);
 
     public TranslationEditViewModel Translation(string locale) =>
-        ViewModel.Editor.Translations.Single(translation => translation.Locale == locale);
+        ViewModel.Document.Editor.Translations.Single(translation => translation.Locale == locale);
 
     public Catalog ReadSavedCatalog()
     {
