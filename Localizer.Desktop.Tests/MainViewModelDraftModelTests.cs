@@ -14,14 +14,14 @@ public sealed class MainViewModelDraftModelTests
         fixture.ModelPreference.ModelName = "qwen3.5:4b";
         fixture.Dialogs.ModelResult = new DraftModelChoice("mistral:latest");
 
-        fixture.ViewModel.ChooseDraftModelCommand.Execute(null);
+        fixture.ViewModel.Drafting.ChooseDraftModelCommand.Execute(null);
         fixture.PumpUntil(() => fixture.ModelPreference.ModelName == "mistral:latest");
 
         Assert.Multiple(() =>
         {
             Assert.That(fixture.Dialogs.PromptedModels, Is.EqualTo(new[] { "qwen3.5:4b", "mistral:latest" }));
             Assert.That(fixture.Dialogs.PromptedSavedModel, Is.EqualTo("qwen3.5:4b"));
-            Assert.That(fixture.ViewModel.StatusText, Is.EqualTo("Draft model: mistral:latest."));
+            Assert.That(fixture.ViewModel.Activity.StatusText, Is.EqualTo("Draft model: mistral:latest."));
         });
     }
 
@@ -33,10 +33,10 @@ public sealed class MainViewModelDraftModelTests
         fixture.ModelPreference.ModelName = "qwen3.5:4b";
         fixture.Dialogs.ModelResult = new DraftModelChoice(null);
 
-        fixture.ViewModel.ChooseDraftModelCommand.Execute(null);
+        fixture.ViewModel.Drafting.ChooseDraftModelCommand.Execute(null);
         fixture.PumpUntil(() => fixture.ModelPreference.ModelName is null);
 
-        Assert.That(fixture.ViewModel.StatusText, Is.EqualTo("Draft model: automatic."));
+        Assert.That(fixture.ViewModel.Activity.StatusText, Is.EqualTo("Draft model: automatic."));
     }
 
     [AvaloniaTest]
@@ -47,7 +47,7 @@ public sealed class MainViewModelDraftModelTests
         fixture.ModelPreference.ModelName = "qwen3.5:4b";
         fixture.Dialogs.ModelResult = null;
 
-        fixture.ViewModel.ChooseDraftModelCommand.Execute(null);
+        fixture.ViewModel.Drafting.ChooseDraftModelCommand.Execute(null);
         fixture.PumpUntil(() => fixture.Dialogs.ModelPromptCount == 1);
 
         Assert.That(fixture.ModelPreference.ModelName, Is.EqualTo("qwen3.5:4b"));
@@ -58,7 +58,7 @@ public sealed class MainViewModelDraftModelTests
     {
         var fixture = new MainViewModelFixture(environmentModel: "mistral:latest");
 
-        fixture.ViewModel.ChooseDraftModelCommand.Execute(null);
+        fixture.ViewModel.Drafting.ChooseDraftModelCommand.Execute(null);
         fixture.PumpUntil(() => fixture.Dialogs.Messages.Count == 1);
 
         Assert.Multiple(() =>
@@ -74,7 +74,7 @@ public sealed class MainViewModelDraftModelTests
         var fixture = new MainViewModelFixture();
         fixture.ModelCatalog.FailureMessage = "Could not reach Ollama.";
 
-        fixture.ViewModel.ChooseDraftModelCommand.Execute(null);
+        fixture.ViewModel.Drafting.ChooseDraftModelCommand.Execute(null);
         fixture.PumpUntil(() => fixture.Dialogs.Messages.Count == 1);
 
         Assert.Multiple(() =>
@@ -89,7 +89,7 @@ public sealed class MainViewModelDraftModelTests
     {
         var fixture = new MainViewModelFixture();
 
-        fixture.ViewModel.ChooseDraftModelCommand.Execute(null);
+        fixture.ViewModel.Drafting.ChooseDraftModelCommand.Execute(null);
         fixture.PumpUntil(() => fixture.Dialogs.Messages.Count == 1);
 
         Assert.That(fixture.Dialogs.Messages.Single(), Does.Contain("No chat-capable models"));

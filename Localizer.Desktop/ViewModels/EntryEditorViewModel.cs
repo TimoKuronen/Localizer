@@ -16,23 +16,17 @@ public partial class EntryEditorViewModel : ViewModelBase
     private readonly UpdateCatalogEntryUseCase _updateEntry;
     private readonly SetTranslationDraftUseCase _setTranslationDraft;
     private readonly ClearTranslationUseCase _clearTranslation;
-    private readonly Func<TranslationEditViewModel, Task> _approveRowAsync;
-    private readonly Func<TranslationEditViewModel, Task> _invalidateRowAsync;
 
     public EntryEditorViewModel(
         IMessageWindows messages,
         UpdateCatalogEntryUseCase updateEntry,
         SetTranslationDraftUseCase setTranslationDraft,
-        ClearTranslationUseCase clearTranslation,
-        Func<TranslationEditViewModel, Task> approveRowAsync,
-        Func<TranslationEditViewModel, Task> invalidateRowAsync)
+        ClearTranslationUseCase clearTranslation)
     {
         _messages = messages;
         _updateEntry = updateEntry;
         _setTranslationDraft = setTranslationDraft;
         _clearTranslation = clearTranslation;
-        _approveRowAsync = approveRowAsync;
-        _invalidateRowAsync = invalidateRowAsync;
     }
 
     /// <summary>
@@ -41,6 +35,16 @@ public partial class EntryEditorViewModel : ViewModelBase
     public event EventHandler? ContentChanged;
 
     public ObservableCollection<TranslationEditViewModel> Translations { get; } = [];
+
+    /// <summary>
+    /// Action behind the Approve button of each row loaded afterwards.
+    /// </summary>
+    public Func<TranslationEditViewModel, Task>? ApproveRowAsync { get; set; }
+
+    /// <summary>
+    /// Action behind the Mark for Redraft button of each row loaded afterwards.
+    /// </summary>
+    public Func<TranslationEditViewModel, Task>? InvalidateRowAsync { get; set; }
 
     [ObservableProperty]
     public partial string Key { get; set; } = string.Empty;
@@ -69,8 +73,8 @@ public partial class EntryEditorViewModel : ViewModelBase
                 locale.Value,
                 translation?.Text ?? string.Empty,
                 catalog.GetEffectiveStatus(entry, locale),
-                _approveRowAsync,
-                _invalidateRowAsync,
+                ApproveRowAsync,
+                InvalidateRowAsync,
                 OnContentChanged));
         }
     }

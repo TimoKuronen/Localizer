@@ -31,7 +31,7 @@ public partial class App : Avalonia.Application
             if (!string.IsNullOrWhiteSpace(startupCatalogPath))
             {
                 mainWindow.Opened += async (_, _) =>
-                    await mainViewModel.OpenCatalogFileAsync(startupCatalogPath).ConfigureAwait(true);
+                    await mainViewModel.Commands.OpenCatalogFileAsync(startupCatalogPath).ConfigureAwait(true);
             }
         }
 

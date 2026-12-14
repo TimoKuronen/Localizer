@@ -24,7 +24,7 @@ public partial class MainWindow : Window
     {
         base.OnClosing(e);
 
-        if (_closeConfirmed || _viewModel is not { HasUnsavedChanges: true } viewModel)
+        if (_closeConfirmed || _viewModel is not { Document.HasUnsavedChanges: true } viewModel)
         {
             return;
         }
@@ -35,7 +35,7 @@ public partial class MainWindow : Window
 
     private async Task ConfirmCloseAsync(MainViewModel viewModel)
     {
-        if (await viewModel.ConfirmCloseAsync().ConfigureAwait(true))
+        if (await viewModel.Commands.ConfirmCloseAsync().ConfigureAwait(true))
         {
             _closeConfirmed = true;
             Close();
@@ -48,28 +48,28 @@ public partial class MainWindow : Window
 
         if (_viewModel is not null)
         {
-            _viewModel.ReviewFocusRequested -= OnReviewFocusRequested;
-            _viewModel.TranslationEditRequested -= OnTranslationEditRequested;
-            _viewModel.TranslationOpenRequested -= OnTranslationOpenRequested;
-            _viewModel.PropertyChanging -= OnViewModelPropertyChanging;
-            _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            _viewModel.Document.ReviewFocusRequested -= OnReviewFocusRequested;
+            _viewModel.Review.TranslationEditRequested -= OnTranslationEditRequested;
+            _viewModel.Search.TranslationOpenRequested -= OnTranslationOpenRequested;
+            _viewModel.Activity.PropertyChanging -= OnViewModelPropertyChanging;
+            _viewModel.Activity.PropertyChanged -= OnViewModelPropertyChanged;
         }
 
         _viewModel = DataContext as MainViewModel;
         if (_viewModel is not null)
         {
-            _viewModel.ReviewFocusRequested += OnReviewFocusRequested;
-            _viewModel.TranslationEditRequested += OnTranslationEditRequested;
-            _viewModel.TranslationOpenRequested += OnTranslationOpenRequested;
-            _viewModel.PropertyChanging += OnViewModelPropertyChanging;
-            _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+            _viewModel.Document.ReviewFocusRequested += OnReviewFocusRequested;
+            _viewModel.Review.TranslationEditRequested += OnTranslationEditRequested;
+            _viewModel.Search.TranslationOpenRequested += OnTranslationOpenRequested;
+            _viewModel.Activity.PropertyChanging += OnViewModelPropertyChanging;
+            _viewModel.Activity.PropertyChanged += OnViewModelPropertyChanged;
         }
     }
 
     // The editor is disabled while busy, which clears focus, so it is captured before that happens.
     private void OnViewModelPropertyChanging(object? sender, PropertyChangingEventArgs e)
     {
-        if (e.PropertyName == nameof(MainViewModel.IsBusy) && _viewModel?.IsBusy == false)
+        if (e.PropertyName == nameof(ActivityViewModel.IsBusy) && _viewModel?.Activity.IsBusy == false)
         {
             _focusBeforeBusy = FocusManager?.GetFocusedElement();
         }
@@ -77,7 +77,7 @@ public partial class MainWindow : Window
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(MainViewModel.IsBusy) && _viewModel?.IsBusy == false)
+        if (e.PropertyName == nameof(ActivityViewModel.IsBusy) && _viewModel?.Activity.IsBusy == false)
         {
             Dispatcher.UIThread.Post(RestoreFocusAfterBusy, DispatcherPriority.Loaded);
         }
@@ -102,14 +102,14 @@ public partial class MainWindow : Window
     {
         if (sender is Control { DataContext: TranslationEditViewModel translation })
         {
-            _viewModel?.SelectReviewTarget(translation.Locale);
+            _viewModel?.Document.SelectReviewTarget(translation.Locale);
         }
     }
 
     private void OnTranslationEditRequested(object? sender, EventArgs e)
     {
         var editing = (FocusManager?.GetFocusedElement() as TextBox)?.DataContext as TranslationEditViewModel;
-        if (_viewModel?.Editor.FindEditTarget(editing) is { } target)
+        if (_viewModel?.Document.Editor.FindEditTarget(editing) is { } target)
         {
             FocusTranslation(target);
         }
@@ -120,12 +120,12 @@ public partial class MainWindow : Window
         Dispatcher.UIThread.Post(
             () =>
             {
-                if (_viewModel?.EntryList.SelectedEntry is { } entry)
+                if (_viewModel?.Document.EntryList.SelectedEntry is { } entry)
                 {
                     EntriesGrid.ScrollIntoView(entry, null);
                 }
 
-                if (_viewModel?.Editor.FindEditTarget(editing: null) is { } target)
+                if (_viewModel?.Document.Editor.FindEditTarget(editing: null) is { } target)
                 {
                     FocusTranslation(target);
                 }
@@ -159,12 +159,12 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (_viewModel.EntryList.SelectedEntry is { } entry)
+        if (_viewModel.Document.EntryList.SelectedEntry is { } entry)
         {
             EntriesGrid.ScrollIntoView(entry, null);
         }
 
-        var target = _viewModel.Editor.Translations.FirstOrDefault(translation => translation.IsReviewTarget);
+        var target = _viewModel.Document.Editor.Translations.FirstOrDefault(translation => translation.IsReviewTarget);
         if (target is not null)
         {
             TranslationsList.ContainerFromItem(target)?.BringIntoView();

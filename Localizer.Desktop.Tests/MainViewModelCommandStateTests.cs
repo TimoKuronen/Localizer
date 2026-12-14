@@ -12,12 +12,12 @@ public sealed class MainViewModelCommandStateTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(viewModel.AddEntryCommand.CanExecute(null), Is.False);
-            Assert.That(viewModel.NextReviewItemCommand.CanExecute(null), Is.False);
-            Assert.That(viewModel.RemoveEntryCommand.CanExecute(null), Is.False);
-            Assert.That(viewModel.ImportFromProjectCommand.CanExecute(null), Is.False);
-            Assert.That(viewModel.ChooseDraftModelCommand.CanExecute(null), Is.True);
-            Assert.That(viewModel.NewCatalogCommand.CanExecute(null), Is.True);
+            Assert.That(viewModel.Commands.AddEntryCommand.CanExecute(null), Is.False);
+            Assert.That(viewModel.Review.NextReviewItemCommand.CanExecute(null), Is.False);
+            Assert.That(viewModel.Commands.RemoveEntryCommand.CanExecute(null), Is.False);
+            Assert.That(viewModel.Exchange.ImportFromProjectCommand.CanExecute(null), Is.False);
+            Assert.That(viewModel.Drafting.ChooseDraftModelCommand.CanExecute(null), Is.True);
+            Assert.That(viewModel.Commands.NewCatalogCommand.CanExecute(null), Is.True);
         });
     }
 
@@ -25,17 +25,17 @@ public sealed class MainViewModelCommandStateTests
     public void WhileBusy_CommandsThatChangeTheCatalogAreUnavailable()
     {
         var viewModel = MainViewModelFixture.Open(CatalogBuilder.WithEntries(["es"], "a")).ViewModel;
-        Assert.That(viewModel.RemoveEntryCommand.CanExecute(null), Is.True);
+        Assert.That(viewModel.Commands.RemoveEntryCommand.CanExecute(null), Is.True);
 
-        viewModel.IsBusy = true;
+        viewModel.Activity.IsBusy = true;
 
         Assert.Multiple(() =>
         {
-            Assert.That(viewModel.AddEntryCommand.CanExecute(null), Is.False);
-            Assert.That(viewModel.RemoveEntryCommand.CanExecute(null), Is.False);
-            Assert.That(viewModel.DraftMissingAndStaleCommand.CanExecute(null), Is.False);
-            Assert.That(viewModel.ChooseDraftModelCommand.CanExecute(null), Is.False);
-            Assert.That(viewModel.OpenCatalogCommand.CanExecute(null), Is.True);
+            Assert.That(viewModel.Commands.AddEntryCommand.CanExecute(null), Is.False);
+            Assert.That(viewModel.Commands.RemoveEntryCommand.CanExecute(null), Is.False);
+            Assert.That(viewModel.Drafting.DraftMissingAndStaleCommand.CanExecute(null), Is.False);
+            Assert.That(viewModel.Drafting.ChooseDraftModelCommand.CanExecute(null), Is.False);
+            Assert.That(viewModel.Commands.OpenCatalogCommand.CanExecute(null), Is.True);
         });
     }
 }

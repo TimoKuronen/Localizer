@@ -15,13 +15,13 @@ public sealed class MainViewModelSourceStringsWorkflowTests
         fixture.Dialogs.SourceStringsPath = WriteFile(
             """{"schemaVersion":1,"sourceLocale":"en","entries":[{"key":"settings.title","sourceText":"Options"}]}""");
 
-        fixture.ViewModel.ImportSourceStringsCommand.Execute(null);
-        fixture.PumpUntil(() => fixture.ViewModel.StatusText.StartsWith("Imported", StringComparison.Ordinal));
+        fixture.ViewModel.Exchange.ImportSourceStringsCommand.Execute(null);
+        fixture.PumpUntil(() => fixture.ViewModel.Activity.StatusText.StartsWith("Imported", StringComparison.Ordinal));
 
         Assert.Multiple(() =>
         {
-            Assert.That(fixture.ViewModel.StatusText, Does.Contain("Added 0, updated 1, unchanged 0."));
-            Assert.That(fixture.ViewModel.EntryList.Entries.Single().LocaleStatuses, Does.Contain("es:Stale"));
+            Assert.That(fixture.ViewModel.Activity.StatusText, Does.Contain("Added 0, updated 1, unchanged 0."));
+            Assert.That(fixture.ViewModel.Document.EntryList.Entries.Single().LocaleStatuses, Does.Contain("es:Stale"));
         });
     }
 
@@ -40,12 +40,12 @@ public sealed class MainViewModelSourceStringsWorkflowTests
               {"key":"ui.quit","sourceText":"Quit"}]}
             """);
 
-        fixture.ViewModel.ImportSourceStringsCommand.Execute(null);
-        fixture.PumpUntil(() => fixture.ViewModel.StatusText.StartsWith("Imported", StringComparison.Ordinal));
+        fixture.ViewModel.Exchange.ImportSourceStringsCommand.Execute(null);
+        fixture.PumpUntil(() => fixture.ViewModel.Activity.StatusText.StartsWith("Imported", StringComparison.Ordinal));
 
         Assert.Multiple(() =>
         {
-            Assert.That(fixture.ViewModel.StatusText, Does.Contain("updated 1, unchanged 1."));
+            Assert.That(fixture.ViewModel.Activity.StatusText, Does.Contain("updated 1, unchanged 1."));
             Assert.That(StatusOf(fixture, "settings.title"), Does.Contain("es:Stale"));
             Assert.That(StatusOf(fixture, "ui.quit"), Does.Contain("es:Approved"));
         });
@@ -57,16 +57,16 @@ public sealed class MainViewModelSourceStringsWorkflowTests
         var fixture = MainViewModelFixture.Open(CatalogBuilder.WithEntries(["es"], "a"));
         fixture.Dialogs.SourceStringsPath = WriteFile(
             """{"schemaVersion":1,"sourceLocale":"fi","entries":[{"key":"b","sourceText":"B"}]}""");
-        fixture.ViewModel.IsDirty = false;
+        fixture.ViewModel.Document.IsDirty = false;
 
-        fixture.ViewModel.ImportSourceStringsCommand.Execute(null);
+        fixture.ViewModel.Exchange.ImportSourceStringsCommand.Execute(null);
         fixture.PumpUntil(() => fixture.Dialogs.Messages.Count > 0);
 
         Assert.Multiple(() =>
         {
             Assert.That(fixture.Dialogs.Messages[0], Does.Contain("import.locale_mismatch"));
-            Assert.That(fixture.ViewModel.IsDirty, Is.False);
-            Assert.That(fixture.ViewModel.EntryList.Entries, Has.Count.EqualTo(1));
+            Assert.That(fixture.ViewModel.Document.IsDirty, Is.False);
+            Assert.That(fixture.ViewModel.Document.EntryList.Entries, Has.Count.EqualTo(1));
         });
     }
 
@@ -76,16 +76,16 @@ public sealed class MainViewModelSourceStringsWorkflowTests
         var fixture = MainViewModelFixture.Open(CatalogBuilder.WithEntries(["es"], "a"));
         fixture.Dialogs.SourceStringsPath = WriteFile(
             """{"schemaVersion":1,"sourceLocale":"en","entries":[{"key":"b","sourceText":"B","developerNote":"typo"}]}""");
-        fixture.ViewModel.IsDirty = false;
+        fixture.ViewModel.Document.IsDirty = false;
 
-        fixture.ViewModel.ImportSourceStringsCommand.Execute(null);
+        fixture.ViewModel.Exchange.ImportSourceStringsCommand.Execute(null);
         fixture.PumpUntil(() => fixture.Dialogs.Messages.Count > 0);
 
         Assert.Multiple(() =>
         {
             Assert.That(fixture.Dialogs.Messages[0], Does.Contain("catalog.json.malformed"));
-            Assert.That(fixture.ViewModel.IsDirty, Is.False);
-            Assert.That(fixture.ViewModel.EntryList.Entries, Has.Count.EqualTo(1));
+            Assert.That(fixture.ViewModel.Document.IsDirty, Is.False);
+            Assert.That(fixture.ViewModel.Document.EntryList.Entries, Has.Count.EqualTo(1));
         });
     }
 
@@ -100,13 +100,13 @@ public sealed class MainViewModelSourceStringsWorkflowTests
         Directory.CreateDirectory(outputDirectory);
         fixture.Dialogs.ExportDirectory = outputDirectory;
 
-        fixture.ViewModel.ExportCatalogCommand.Execute(null);
+        fixture.ViewModel.Exchange.ExportCatalogCommand.Execute(null);
         fixture.PumpUntil(() => fixture.Dialogs.Messages.Count > 0);
 
         Assert.Multiple(() =>
         {
             Assert.That(fixture.Dialogs.Messages[0], Does.StartWith("Export failed"));
-            Assert.That(fixture.ViewModel.StatusText, Is.EqualTo("Export blocked."));
+            Assert.That(fixture.ViewModel.Activity.StatusText, Is.EqualTo("Export blocked."));
             Assert.That(File.Exists(Path.Combine(outputDirectory, "es.json")), Is.False);
         });
 
@@ -114,7 +114,7 @@ public sealed class MainViewModelSourceStringsWorkflowTests
         Approve(catalog, "ui.quit");
         fixture.Dialogs.Messages.Clear();
 
-        fixture.ViewModel.ExportCatalogCommand.Execute(null);
+        fixture.ViewModel.Exchange.ExportCatalogCommand.Execute(null);
         fixture.PumpUntil(() => fixture.Dialogs.Messages.Count > 0);
 
         Assert.Multiple(() =>
@@ -127,7 +127,7 @@ public sealed class MainViewModelSourceStringsWorkflowTests
     }
 
     private static string StatusOf(MainViewModelFixture fixture, string key) =>
-        fixture.ViewModel.EntryList.Entries.Single(entry => entry.Key == key).LocaleStatuses;
+        fixture.ViewModel.Document.EntryList.Entries.Single(entry => entry.Key == key).LocaleStatuses;
 
     private static Catalog CatalogWithApproved(string key, string source, string translation)
     {

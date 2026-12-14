@@ -13,28 +13,28 @@ public sealed class MainViewModelDraftingTests
         var fixture = OpenWithPendingEdit();
         fixture.Drafts.Gate = new TaskCompletionSource();
 
-        fixture.ViewModel.DraftMissingAndStaleCommand.Execute(null);
-        fixture.PumpUntil(() => fixture.ViewModel.IsBusy && fixture.Drafts.Started.Task.IsCompleted);
+        fixture.ViewModel.Drafting.DraftMissingAndStaleCommand.Execute(null);
+        fixture.PumpUntil(() => fixture.ViewModel.Activity.IsBusy && fixture.Drafts.Started.Task.IsCompleted);
 
         Assert.Multiple(() =>
         {
-            Assert.That(fixture.ViewModel.IsDirty, Is.True);
-            Assert.That(fixture.ViewModel.CanSave, Is.False);
-            Assert.That(fixture.ViewModel.CanSaveAs, Is.False);
-            Assert.That(fixture.ViewModel.CanEditSelectedEntry, Is.False);
-            Assert.That(fixture.ViewModel.CanRunCatalogCommands, Is.False);
-            Assert.That(fixture.ViewModel.CanRunProjectCommands, Is.False);
+            Assert.That(fixture.ViewModel.Document.IsDirty, Is.True);
+            Assert.That(fixture.ViewModel.Commands.CanSave, Is.False);
+            Assert.That(fixture.ViewModel.Commands.CanSaveAs, Is.False);
+            Assert.That(fixture.ViewModel.Document.CanEditSelectedEntry, Is.False);
+            Assert.That(fixture.ViewModel.Document.CanRunCatalogCommands, Is.False);
+            Assert.That(fixture.ViewModel.Exchange.CanRunProjectCommands, Is.False);
         });
 
         fixture.Drafts.Gate.SetResult();
-        fixture.PumpUntil(() => !fixture.ViewModel.IsBusy);
+        fixture.PumpUntil(() => !fixture.ViewModel.Activity.IsBusy);
 
         Assert.Multiple(() =>
         {
-            Assert.That(fixture.ViewModel.CanSave, Is.True);
-            Assert.That(fixture.ViewModel.CanEditSelectedEntry, Is.True);
-            Assert.That(fixture.ViewModel.CanRunCatalogCommands, Is.True);
-            Assert.That(fixture.ViewModel.CanRunProjectCommands, Is.True);
+            Assert.That(fixture.ViewModel.Commands.CanSave, Is.True);
+            Assert.That(fixture.ViewModel.Document.CanEditSelectedEntry, Is.True);
+            Assert.That(fixture.ViewModel.Document.CanRunCatalogCommands, Is.True);
+            Assert.That(fixture.ViewModel.Exchange.CanRunProjectCommands, Is.True);
         });
     }
 
@@ -44,18 +44,18 @@ public sealed class MainViewModelDraftingTests
         var fixture = OpenWithPendingEdit();
         fixture.Drafts.Gate = new TaskCompletionSource();
 
-        fixture.ViewModel.DraftMissingAndStaleCommand.Execute(null);
-        fixture.PumpUntil(() => !fixture.ViewModel.IsBusyProgressIndeterminate);
+        fixture.ViewModel.Drafting.DraftMissingAndStaleCommand.Execute(null);
+        fixture.PumpUntil(() => !fixture.ViewModel.Activity.IsBusyProgressIndeterminate);
 
         Assert.Multiple(() =>
         {
-            Assert.That(fixture.ViewModel.StatusText, Does.StartWith("Drafting 1 of 1"));
-            Assert.That(fixture.ViewModel.BusyProgressMaximum, Is.EqualTo(1));
-            Assert.That(fixture.ViewModel.BusyProgressValue, Is.EqualTo(1));
+            Assert.That(fixture.ViewModel.Activity.StatusText, Does.StartWith("Drafting 1 of 1"));
+            Assert.That(fixture.ViewModel.Activity.BusyProgressMaximum, Is.EqualTo(1));
+            Assert.That(fixture.ViewModel.Activity.BusyProgressValue, Is.EqualTo(1));
         });
 
         fixture.Drafts.Gate.SetResult();
-        fixture.PumpUntil(() => !fixture.ViewModel.IsBusy);
+        fixture.PumpUntil(() => !fixture.ViewModel.Activity.IsBusy);
     }
 
     [AvaloniaTest]
@@ -63,10 +63,10 @@ public sealed class MainViewModelDraftingTests
     {
         var fixture = OpenWithPendingEdit();
 
-        fixture.ViewModel.DraftMissingAndStaleCommand.Execute(null);
-        fixture.PumpUntil(() => !fixture.ViewModel.IsBusy && fixture.ViewModel.StatusText.StartsWith("Drafted", StringComparison.Ordinal));
+        fixture.ViewModel.Drafting.DraftMissingAndStaleCommand.Execute(null);
+        fixture.PumpUntil(() => !fixture.ViewModel.Activity.IsBusy && fixture.ViewModel.Activity.StatusText.StartsWith("Drafted", StringComparison.Ordinal));
 
-        Assert.That(fixture.ViewModel.StatusText, Is.EqualTo("Drafted 1 of 1 item(s)."));
+        Assert.That(fixture.ViewModel.Activity.StatusText, Is.EqualTo("Drafted 1 of 1 item(s)."));
         Assert.That(fixture.Translation("es").Text, Is.EqualTo("Hola"));
     }
 
@@ -74,17 +74,17 @@ public sealed class MainViewModelDraftingTests
     public void LateProgressReport_IsIgnoredOnceDraftingEnded()
     {
         var fixture = OpenWithPendingEdit();
-        fixture.ViewModel.DraftMissingAndStaleCommand.Execute(null);
-        fixture.PumpUntil(() => !fixture.ViewModel.IsBusy && fixture.ViewModel.StatusText.StartsWith("Drafted", StringComparison.Ordinal));
-        var statusBefore = fixture.ViewModel.StatusText;
+        fixture.ViewModel.Drafting.DraftMissingAndStaleCommand.Execute(null);
+        fixture.PumpUntil(() => !fixture.ViewModel.Activity.IsBusy && fixture.ViewModel.Activity.StatusText.StartsWith("Drafted", StringComparison.Ordinal));
+        var statusBefore = fixture.ViewModel.Activity.StatusText;
 
         fixture.Drafts.LastProgress!.Report(new TranslationDraftProgress(3, 9));
         fixture.Pump();
 
         Assert.Multiple(() =>
         {
-            Assert.That(fixture.ViewModel.StatusText, Is.EqualTo(statusBefore));
-            Assert.That(fixture.ViewModel.BusyProgressMaximum, Is.EqualTo(1));
+            Assert.That(fixture.ViewModel.Activity.StatusText, Is.EqualTo(statusBefore));
+            Assert.That(fixture.ViewModel.Activity.BusyProgressMaximum, Is.EqualTo(1));
         });
     }
 
@@ -105,13 +105,13 @@ public sealed class MainViewModelDraftingTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(bound.ViewModel.HasProjectFolder, Is.True);
-            Assert.That(bound.ViewModel.CanRunProjectCommands, Is.True);
-            Assert.That(bound.ViewModel.ProjectFolderText, Is.EqualTo("Project: game"));
-            Assert.That(bound.ViewModel.ProjectFolderToolTip, Does.Contain("Import: UI.csv"));
-            Assert.That(unbound.ViewModel.HasProjectFolder, Is.False);
-            Assert.That(unbound.ViewModel.CanRunProjectCommands, Is.False);
-            Assert.That(unbound.ViewModel.ProjectFolderText, Is.EqualTo("No project folder"));
+            Assert.That(bound.ViewModel.Exchange.HasProjectFolder, Is.True);
+            Assert.That(bound.ViewModel.Exchange.CanRunProjectCommands, Is.True);
+            Assert.That(bound.ViewModel.Exchange.ProjectFolderText, Is.EqualTo("Project: game"));
+            Assert.That(bound.ViewModel.Exchange.ProjectFolderToolTip, Does.Contain("Import: UI.csv"));
+            Assert.That(unbound.ViewModel.Exchange.HasProjectFolder, Is.False);
+            Assert.That(unbound.ViewModel.Exchange.CanRunProjectCommands, Is.False);
+            Assert.That(unbound.ViewModel.Exchange.ProjectFolderText, Is.EqualTo("No project folder"));
         });
     }
 

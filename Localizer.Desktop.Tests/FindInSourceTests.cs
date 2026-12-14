@@ -26,9 +26,9 @@ public sealed class FindInSourceTests
         window.Press(PhysicalKey.F, RawInputModifiers.Control);
 
         Assert.That(
-            window.ViewModel.EntryList.Entries.Select(entry => entry.LocaleStatuses),
+            window.ViewModel.Document.EntryList.Entries.Select(entry => entry.LocaleStatuses),
             Is.EqualTo(new[] { "es:Stale | fr:Missing", "es:Draft | fr:Missing", "es:Draft | fr:Missing" }));
-        Assert.That(window.ViewModel.IsDirty, Is.True);
+        Assert.That(window.ViewModel.Document.IsDirty, Is.True);
     }
 
     [AvaloniaTest]
@@ -45,7 +45,7 @@ public sealed class FindInSourceTests
 
         Assert.That(window.SelectedKey, Is.EqualTo("b"));
         Assert.That(window.FocusedElement, Is.SameAs(window.TranslationTextBox("fr")));
-        Assert.That(window.ViewModel.IsDirty, Is.False);
+        Assert.That(window.ViewModel.Document.IsDirty, Is.False);
     }
 
     [AvaloniaTest]

@@ -18,19 +18,19 @@ public sealed class MainViewModelDraftPreviewTests
         var fixture = MainViewModelFixture.Open(catalog);
         var directory = Directory.CreateTempSubdirectory("localizer-preview-vm-").FullName;
         fixture.Dialogs.PreviewDirectory = directory;
-        fixture.ViewModel.IsDirty = false;
+        fixture.ViewModel.Document.IsDirty = false;
 
-        fixture.ViewModel.ExportDraftPreviewCommand.Execute(null);
+        fixture.ViewModel.Exchange.ExportDraftPreviewCommand.Execute(null);
         fixture.PumpUntil(() => fixture.Dialogs.Reports.Count > 0);
 
         Assert.Multiple(() =>
         {
             Assert.That(File.ReadAllText(Path.Combine(directory, "es.json")), Is.EqualTo("{\"ui.start\":\"Empezar\"}\n"));
-            Assert.That(fixture.ViewModel.StatusText, Is.EqualTo($"Draft preview written to {directory}."));
+            Assert.That(fixture.ViewModel.Activity.StatusText, Is.EqualTo($"Draft preview written to {directory}."));
             Assert.That(fixture.Dialogs.Reports[0], Does.StartWith("Draft preview report:"));
             Assert.That(fixture.Dialogs.Reports[0], Does.Contain("es: 1 included (Approved 0, Draft 1, Stale 0)"));
             Assert.That(fixture.Dialogs.Reports[0], Does.Contain("es  ui.quit  [Missing]"));
-            Assert.That(fixture.ViewModel.IsDirty, Is.False);
+            Assert.That(fixture.ViewModel.Document.IsDirty, Is.False);
         });
     }
 
@@ -40,7 +40,7 @@ public sealed class MainViewModelDraftPreviewTests
         var fixture = MainViewModelFixture.Open(CatalogBuilder.WithEntries(["es"], "ui.start"));
         fixture.Dialogs.PreviewDirectory = null;
 
-        fixture.ViewModel.ExportDraftPreviewCommand.Execute(null);
+        fixture.ViewModel.Exchange.ExportDraftPreviewCommand.Execute(null);
         fixture.Pump();
 
         Assert.Multiple(() =>

@@ -1,5 +1,3 @@
-using Localizer.Application.Export;
-using Localizer.Application.Import;
 using Localizer.Application.Persistence;
 using Localizer.Application.Project;
 using Localizer.Application.UseCases;
@@ -18,9 +16,6 @@ public static class AppComposition
     public static (MainViewModel MainViewModel, DialogOwner DialogOwner) Create()
     {
         ICatalogStore store = new JsonCatalogStore();
-        ICatalogExporter exporter = new CompactLocaleJsonExporter();
-        IStringTableCsvExporter stringTableCsvExporter = new UnityCsvExporter();
-        IStringTableCsvReader stringTableCsvReader = new UnityCsvReader();
         var projectFolderSettingsPath = Path.Combine(WorkspaceStorage.EnsureDirectory(), "project-folders.json");
         IProjectFolderSettingsStore projectFolderSettings = new JsonProjectFolderSettingsStore(projectFolderSettingsPath);
         var dialogOwner = new DialogOwner();
@@ -42,47 +37,91 @@ public static class AppComposition
         var draftModels = new DraftModelSettings(modelCatalog, draftModelPreference, ollamaOptions.ModelName);
         var clock = new SystemClock();
 
+        var mainViewModel = CreateMainViewModel(new HostServices(
+            pickers,
+            new AvaloniaPrompts(dialogOwner),
+            new AvaloniaMessageWindows(dialogOwner),
+            store,
+            projectFolderSettings,
+            draftProvider,
+            draftModels,
+            clock));
+
+        return (mainViewModel, dialogOwner);
+    }
+
+    /// <summary>
+    /// Wires the view models and use cases over the given host services.
+    /// </summary>
+    public static MainViewModel CreateMainViewModel(HostServices host)
+    {
         var getWorkQueue = new GetWorkQueueUseCase();
         var setTranslationDraft = new SetTranslationDraftUseCase();
-        var mergeStringTableCsvImport = new MergeStringTableCsvImportUseCase();
+        var removeEntry = new RemoveCatalogEntryUseCase();
+        var invalidateTranslation = new InvalidateTranslationUseCase();
+        var stringTableCsvReader = new UnityCsvReader();
 
         var session = new CatalogSession(
-            projectFolderSettings,
+            host.ProjectFolderSettings,
             new CreateCatalogUseCase(),
             new ConfigureCatalogSettingsUseCase(),
-            new OpenCatalogUseCase(store),
-            new SaveCatalogUseCase(store),
-            new ExportCatalogUseCase(exporter),
-            new ImportStringTableCsvUseCase(stringTableCsvReader, mergeStringTableCsvImport),
-            new ExportStringTableCsvUseCase(stringTableCsvExporter),
+            new OpenCatalogUseCase(host.Store),
+            new SaveCatalogUseCase(host.Store),
+            new ExportCatalogUseCase(new CompactLocaleJsonExporter()),
+            new ImportStringTableCsvUseCase(stringTableCsvReader, new MergeStringTableCsvImportUseCase()),
+            new ExportStringTableCsvUseCase(new UnityCsvExporter()),
             new ImportSourceStringsUseCase(new SourceStringsJsonReader(), new MergeSourceStringsUseCase()),
             new ExportDraftPreviewUseCase(new DraftPreviewJsonWriter()),
             new FindEntriesNotInSourceUseCase(new SourceStringsJsonReader(), stringTableCsvReader));
 
-        var mainViewModel = new MainViewModel(
-            pickers,
-            new AvaloniaPrompts(dialogOwner),
-            new AvaloniaMessageWindows(dialogOwner),
+        var document = new CatalogDocumentViewModel(
             session,
-            draftModels,
-            new AddCatalogEntryUseCase(),
-            new UpdateCatalogEntryUseCase(),
-            new RemoveCatalogEntryUseCase(),
-            setTranslationDraft,
-            new ClearTranslationUseCase(),
+            new ActivityViewModel(),
+            host.Messages,
+            new EntryEditorViewModel(
+                host.Messages,
+                new UpdateCatalogEntryUseCase(),
+                setTranslationDraft,
+                new ClearTranslationUseCase()),
+            new GetCatalogStatusSummaryUseCase(),
+            new ValidateCatalogUseCase());
+        var exchange = new ExchangeViewModel(document, host.Pickers, host.Prompts, host.Messages, removeEntry);
+        var review = new ReviewViewModel(
+            document,
+            host.Prompts,
+            host.Messages,
             new ApproveTranslationUseCase(),
             new ApproveStaleTranslationUseCase(),
+            invalidateTranslation,
+            new FindAdjacentReviewItemUseCase(getWorkQueue),
             new FindMatchingTranslationsUseCase(),
-            new ApproveMatchingTranslationsUseCase(),
-            new FindSourceMatchesUseCase(),
-            new MarkForRedraftUseCase(new InvalidateTranslationUseCase()),
-            new InvalidateTranslationUseCase(),
-            new RequestTranslationDraftsUseCase(draftProvider, clock, getWorkQueue, setTranslationDraft),
-            new GetCatalogStatusSummaryUseCase(),
-            new ValidateCatalogUseCase(),
-            new FindAdjacentReviewItemUseCase(getWorkQueue));
+            new ApproveMatchingTranslationsUseCase());
 
-        return (mainViewModel, dialogOwner);
+        return new MainViewModel(
+            document,
+            new CatalogCommandsViewModel(
+                document,
+                exchange,
+                host.Pickers,
+                host.Prompts,
+                host.Messages,
+                new AddCatalogEntryUseCase(),
+                removeEntry),
+            new DraftingViewModel(
+                document,
+                host.Prompts,
+                host.Messages,
+                new RequestTranslationDraftsUseCase(host.DraftProvider, host.Clock, getWorkQueue, setTranslationDraft),
+                host.DraftModels),
+            review,
+            new SearchViewModel(
+                document,
+                host.Prompts,
+                host.Messages,
+                new FindSourceMatchesUseCase(),
+                new MarkForRedraftUseCase(invalidateTranslation)),
+            exchange,
+            host.Messages);
     }
 
     private static OllamaDraftProviderOptions CreateOllamaOptions()

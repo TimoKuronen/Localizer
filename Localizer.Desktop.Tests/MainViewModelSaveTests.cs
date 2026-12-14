@@ -13,9 +13,9 @@ public sealed class MainViewModelSaveTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(fixture.ViewModel.IsDirty, Is.False);
-            Assert.That(fixture.ViewModel.CanSave, Is.False);
-            Assert.That(fixture.ViewModel.CanSaveAs, Is.True);
+            Assert.That(fixture.ViewModel.Document.IsDirty, Is.False);
+            Assert.That(fixture.ViewModel.Commands.CanSave, Is.False);
+            Assert.That(fixture.ViewModel.Commands.CanSaveAs, Is.True);
             Assert.That(fixture.ViewModel.WindowTitle, Is.EqualTo($"Localizer {AppVersion.Current} - {MainViewModelFixture.CatalogPath}"));
         });
     }
@@ -29,7 +29,7 @@ public sealed class MainViewModelSaveTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(fixture.ViewModel.CanSave, Is.True);
+            Assert.That(fixture.ViewModel.Commands.CanSave, Is.True);
             Assert.That(fixture.ViewModel.WindowTitle, Does.EndWith("*"));
         });
     }
@@ -40,15 +40,15 @@ public sealed class MainViewModelSaveTests
         var fixture = MainViewModelFixture.Open(CatalogBuilder.WithEntries(["es"], "a"));
         fixture.Translation("es").Text = "Hola";
 
-        fixture.ViewModel.SaveCatalogCommand.Execute(null);
-        fixture.PumpUntil(() => !fixture.ViewModel.IsDirty && !fixture.ViewModel.IsBusy);
+        fixture.ViewModel.Commands.SaveCatalogCommand.Execute(null);
+        fixture.PumpUntil(() => !fixture.ViewModel.Document.IsDirty && !fixture.ViewModel.Activity.IsBusy);
 
         Assert.Multiple(() =>
         {
             Assert.That(fixture.Store.SavedPaths, Is.EqualTo(new[] { MainViewModelFixture.CatalogPath }));
             Assert.That(fixture.Dialogs.SavePickCount, Is.Zero);
-            Assert.That(fixture.ViewModel.CanSave, Is.False);
-            Assert.That(fixture.ViewModel.StatusText, Is.EqualTo($"Saved {MainViewModelFixture.CatalogPath}"));
+            Assert.That(fixture.ViewModel.Commands.CanSave, Is.False);
+            Assert.That(fixture.ViewModel.Activity.StatusText, Is.EqualTo($"Saved {MainViewModelFixture.CatalogPath}"));
         });
     }
 
@@ -57,7 +57,7 @@ public sealed class MainViewModelSaveTests
     {
         var fixture = MainViewModelFixture.Open(CatalogBuilder.WithEntries(["es"], "a"));
 
-        Assert.That(fixture.ViewModel.SaveCatalogCommand.CanExecute(null), Is.False);
+        Assert.That(fixture.ViewModel.Commands.SaveCatalogCommand.CanExecute(null), Is.False);
     }
 
     [AvaloniaTest]
@@ -66,14 +66,14 @@ public sealed class MainViewModelSaveTests
         var fixture = new MainViewModelFixture();
         fixture.Dialogs.CreateResult = NewCatalogRequest();
 
-        fixture.ViewModel.NewCatalogCommand.Execute(null);
-        fixture.PumpUntil(() => fixture.ViewModel.HasCatalog);
+        fixture.ViewModel.Commands.NewCatalogCommand.Execute(null);
+        fixture.PumpUntil(() => fixture.ViewModel.Document.HasCatalog);
 
         Assert.Multiple(() =>
         {
-            Assert.That(fixture.ViewModel.IsDirty, Is.True);
-            Assert.That(fixture.ViewModel.CanSave, Is.False);
-            Assert.That(fixture.ViewModel.CanSaveAs, Is.True);
+            Assert.That(fixture.ViewModel.Document.IsDirty, Is.True);
+            Assert.That(fixture.ViewModel.Commands.CanSave, Is.False);
+            Assert.That(fixture.ViewModel.Commands.CanSaveAs, Is.True);
             Assert.That(fixture.ViewModel.WindowTitle, Does.Contain("(unsaved)"));
         });
     }
@@ -83,12 +83,12 @@ public sealed class MainViewModelSaveTests
     {
         var fixture = new MainViewModelFixture();
         fixture.Dialogs.CreateResult = NewCatalogRequest();
-        fixture.ViewModel.NewCatalogCommand.Execute(null);
-        fixture.PumpUntil(() => fixture.ViewModel.HasCatalog);
+        fixture.ViewModel.Commands.NewCatalogCommand.Execute(null);
+        fixture.PumpUntil(() => fixture.ViewModel.Document.HasCatalog);
         fixture.Dialogs.SavePath = "memory/new.json";
 
-        fixture.ViewModel.SaveCatalogAsCommand.Execute(null);
-        fixture.PumpUntil(() => !fixture.ViewModel.IsDirty && !fixture.ViewModel.IsBusy);
+        fixture.ViewModel.Commands.SaveCatalogAsCommand.Execute(null);
+        fixture.PumpUntil(() => !fixture.ViewModel.Document.IsDirty && !fixture.ViewModel.Activity.IsBusy);
 
         Assert.Multiple(() =>
         {
@@ -102,18 +102,18 @@ public sealed class MainViewModelSaveTests
     {
         var fixture = new MainViewModelFixture();
         fixture.Dialogs.CreateResult = NewCatalogRequest();
-        fixture.ViewModel.NewCatalogCommand.Execute(null);
-        fixture.PumpUntil(() => fixture.ViewModel.HasCatalog);
+        fixture.ViewModel.Commands.NewCatalogCommand.Execute(null);
+        fixture.PumpUntil(() => fixture.ViewModel.Document.HasCatalog);
         fixture.Dialogs.SavePath = null;
 
-        fixture.ViewModel.SaveCatalogAsCommand.Execute(null);
+        fixture.ViewModel.Commands.SaveCatalogAsCommand.Execute(null);
         fixture.Pump();
 
         Assert.Multiple(() =>
         {
             Assert.That(fixture.Dialogs.SavePickCount, Is.EqualTo(1));
             Assert.That(fixture.Store.SavedPaths, Is.Empty);
-            Assert.That(fixture.ViewModel.IsDirty, Is.True);
+            Assert.That(fixture.ViewModel.Document.IsDirty, Is.True);
         });
     }
 

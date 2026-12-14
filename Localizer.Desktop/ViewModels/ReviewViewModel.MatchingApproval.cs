@@ -3,7 +3,7 @@ using Localizer.Core.Catalogs;
 
 namespace Localizer.Desktop.ViewModels;
 
-public partial class MainViewModel
+public partial class ReviewViewModel
 {
     // Offered after a single approval so one review decision can cover every repeat of the source.
     private async Task OfferMatchingApprovalsAsync(Catalog catalog, string key, string locale)
@@ -39,9 +39,9 @@ public partial class MainViewModel
         }
 
         var outcome = result.Value!;
-        RefreshEditorInPlace();
-        SelectReviewTarget(locale);
-        StatusText = $"Approved '{key}' for {locale} and {outcome.ApprovedKeys.Count} matching entries.";
+        _document.RefreshInPlace();
+        _document.SelectReviewTarget(locale);
+        Activity.StatusText = $"Approved '{key}' for {locale} and {outcome.ApprovedKeys.Count} matching entries.";
 
         if (outcome.BlockedMessages.Count > 0)
         {

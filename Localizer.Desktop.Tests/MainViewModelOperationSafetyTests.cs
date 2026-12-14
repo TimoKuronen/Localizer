@@ -17,7 +17,7 @@ public sealed class MainViewModelOperationSafetyTests
         var fixture = StartGatedDrafting(CatalogBuilder.WithEntries(["es"], "a"));
         fixture.Dialogs.CreateResult = NewCatalogRequest();
 
-        fixture.ViewModel.NewCatalogCommand.Execute(null);
+        fixture.ViewModel.Commands.NewCatalogCommand.Execute(null);
         fixture.Pump();
         var created = fixture.Dialogs.CreatePromptCount;
         FinishDrafting(fixture);
@@ -26,7 +26,7 @@ public sealed class MainViewModelOperationSafetyTests
         {
             Assert.That(created, Is.Zero);
             Assert.That(fixture.Dialogs.Messages, Has.Some.Contains("Operation in progress"));
-            Assert.That(fixture.ViewModel.EntryList.Entries.Select(row => row.Key), Is.EqualTo(new[] { "a" }));
+            Assert.That(fixture.ViewModel.Document.EntryList.Entries.Select(row => row.Key), Is.EqualTo(new[] { "a" }));
         });
     }
 
@@ -36,7 +36,7 @@ public sealed class MainViewModelOperationSafetyTests
         var fixture = StartGatedDrafting(CatalogBuilder.WithEntries(["es"], "a"));
         var picksBefore = fixture.Dialogs.OpenPickCount;
 
-        fixture.ViewModel.OpenCatalogCommand.Execute(null);
+        fixture.ViewModel.Commands.OpenCatalogCommand.Execute(null);
         fixture.Pump();
         var picks = fixture.Dialogs.OpenPickCount;
         FinishDrafting(fixture);
@@ -53,7 +53,7 @@ public sealed class MainViewModelOperationSafetyTests
     {
         var fixture = StartGatedDrafting(CatalogBuilder.WithEntries(["es"], "a"));
 
-        var task = fixture.ViewModel.ConfirmCloseAsync();
+        var task = fixture.ViewModel.Commands.ConfirmCloseAsync();
         fixture.PumpUntil(() => task.IsCompleted);
         FinishDrafting(fixture);
 
@@ -70,18 +70,18 @@ public sealed class MainViewModelOperationSafetyTests
         var fixture = StartGatedDrafting(CatalogBuilder.WithEntries(["es"], "a"));
         fixture.Store.LoadGate = new TaskCompletionSource();
 
-        var drafting = ((IAsyncRelayCommand)fixture.ViewModel.DraftMissingAndStaleCommand).ExecutionTask!;
-        var open = fixture.ViewModel.OpenCatalogFileAsync(MainViewModelFixture.CatalogPath);
+        var drafting = ((IAsyncRelayCommand)fixture.ViewModel.Drafting.DraftMissingAndStaleCommand).ExecutionTask!;
+        var open = fixture.ViewModel.Commands.OpenCatalogFileAsync(MainViewModelFixture.CatalogPath);
         fixture.PumpUntil(() => drafting.IsCompleted);
 
         Assert.Multiple(() =>
         {
-            Assert.That(fixture.ViewModel.IsBusy, Is.True);
-            Assert.That(fixture.ViewModel.StatusText, Is.Not.EqualTo("Operation cancelled."));
+            Assert.That(fixture.ViewModel.Activity.IsBusy, Is.True);
+            Assert.That(fixture.ViewModel.Activity.StatusText, Is.Not.EqualTo("Operation cancelled."));
         });
 
         fixture.Store.LoadGate.SetResult();
-        fixture.PumpUntil(() => open.IsCompleted && !fixture.ViewModel.IsBusy);
+        fixture.PumpUntil(() => open.IsCompleted && !fixture.ViewModel.Activity.IsBusy);
     }
 
     [AvaloniaTest]
@@ -90,10 +90,10 @@ public sealed class MainViewModelOperationSafetyTests
         var fixture = MainViewModelFixture.Open(CatalogBuilder.Create(["es"], MessageSyntaxProfile.Composite));
         fixture.Dialogs.AddEntryResult = new AddCatalogEntryRequest { Key = "glue", SourceText = "{0}" };
 
-        fixture.ViewModel.AddEntryCommand.Execute(null);
-        fixture.PumpUntil(() => fixture.ViewModel.EntryList.Entries.Count == 1);
+        fixture.ViewModel.Commands.AddEntryCommand.Execute(null);
+        fixture.PumpUntil(() => fixture.ViewModel.Document.EntryList.Entries.Count == 1);
 
-        Assert.That(fixture.ViewModel.Diagnostics, Has.Some.Matches<DiagnosticRowViewModel>(row => row.EntryKey == "glue"));
+        Assert.That(fixture.ViewModel.Document.Diagnostics, Has.Some.Matches<DiagnosticRowViewModel>(row => row.EntryKey == "glue"));
     }
 
     [AvaloniaTest]
@@ -102,12 +102,12 @@ public sealed class MainViewModelOperationSafetyTests
         var catalog = CatalogBuilder.Create(["es"], MessageSyntaxProfile.Composite);
         CatalogBuilder.AddEntry(catalog, "glue", "{0}");
         var fixture = MainViewModelFixture.Open(catalog);
-        Assume.That(fixture.ViewModel.Diagnostics, Is.Not.Empty);
+        Assume.That(fixture.ViewModel.Document.Diagnostics, Is.Not.Empty);
 
-        fixture.ViewModel.RemoveEntryCommand.Execute(null);
-        fixture.PumpUntil(() => fixture.ViewModel.EntryList.Entries.Count == 0);
+        fixture.ViewModel.Commands.RemoveEntryCommand.Execute(null);
+        fixture.PumpUntil(() => fixture.ViewModel.Document.EntryList.Entries.Count == 0);
 
-        Assert.That(fixture.ViewModel.Diagnostics, Is.Empty);
+        Assert.That(fixture.ViewModel.Document.Diagnostics, Is.Empty);
     }
 
     [AvaloniaTest]
@@ -116,13 +116,13 @@ public sealed class MainViewModelOperationSafetyTests
         var catalog = CatalogBuilder.Create(["es"], MessageSyntaxProfile.Composite);
         CatalogBuilder.AddEntry(catalog, "a", "Hello");
         var fixture = MainViewModelFixture.Open(catalog);
-        Assume.That(fixture.ViewModel.Diagnostics, Is.Empty);
-        fixture.ViewModel.Editor.SourceText = "{0}";
+        Assume.That(fixture.ViewModel.Document.Diagnostics, Is.Empty);
+        fixture.ViewModel.Document.Editor.SourceText = "{0}";
 
-        fixture.ViewModel.ValidateCatalogCommand.Execute(null);
-        fixture.PumpUntil(() => fixture.ViewModel.StatusText.StartsWith("Validation", StringComparison.Ordinal));
+        fixture.ViewModel.Commands.ValidateCatalogCommand.Execute(null);
+        fixture.PumpUntil(() => fixture.ViewModel.Activity.StatusText.StartsWith("Validation", StringComparison.Ordinal));
 
-        Assert.That(fixture.ViewModel.Diagnostics, Is.Not.Empty);
+        Assert.That(fixture.ViewModel.Document.Diagnostics, Is.Not.Empty);
     }
 
     [AvaloniaTest]
@@ -133,15 +133,15 @@ public sealed class MainViewModelOperationSafetyTests
         var fixture = MainViewModelFixture.Open(catalog);
 
         fixture.Translation("es").Text = string.Empty;
-        fixture.ViewModel.ValidateCatalogCommand.Execute(null);
-        fixture.PumpUntil(() => fixture.ViewModel.StatusText.StartsWith("Validation", StringComparison.Ordinal));
+        fixture.ViewModel.Commands.ValidateCatalogCommand.Execute(null);
+        fixture.PumpUntil(() => fixture.ViewModel.Activity.StatusText.StartsWith("Validation", StringComparison.Ordinal));
 
         Assert.Multiple(() =>
         {
             Assert.That(catalog.Entries[EntryKey.Create("a")].Translations, Is.Empty);
             Assert.That(fixture.Translation("es").Text, Is.Empty);
             Assert.That(fixture.Translation("es").IsDraft, Is.False);
-            Assert.That(fixture.ViewModel.StatusText, Does.Not.Contain("Applied edits"));
+            Assert.That(fixture.ViewModel.Activity.StatusText, Does.Not.Contain("Applied edits"));
         });
     }
 
@@ -158,8 +158,8 @@ public sealed class MainViewModelOperationSafetyTests
         var fixture = MainViewModelFixture.Open(catalog);
 
         fixture.Translation("es").Text = string.Empty;
-        fixture.ViewModel.ValidateCatalogCommand.Execute(null);
-        fixture.PumpUntil(() => fixture.ViewModel.StatusText.StartsWith("Validation", StringComparison.Ordinal));
+        fixture.ViewModel.Commands.ValidateCatalogCommand.Execute(null);
+        fixture.PumpUntil(() => fixture.ViewModel.Activity.StatusText.StartsWith("Validation", StringComparison.Ordinal));
 
         var stored = catalog.Entries[EntryKey.Create("a")].Translations[Locale.Create("es")];
         Assert.That(stored.Text, Is.Empty);
@@ -171,7 +171,7 @@ public sealed class MainViewModelOperationSafetyTests
         var fixture = OpenWithApproved();
         fixture.Dialogs.ConfirmAnswer = false;
 
-        fixture.ViewModel.DraftAllCommand.Execute(null);
+        fixture.ViewModel.Drafting.DraftAllCommand.Execute(null);
         fixture.Pump();
 
         Assert.Multiple(() =>
@@ -179,7 +179,7 @@ public sealed class MainViewModelOperationSafetyTests
             Assert.That(fixture.Dialogs.Confirmations, Has.Count.EqualTo(1));
             Assert.That(fixture.Dialogs.Confirmations[0], Does.Contain("2 Approved"));
             Assert.That(fixture.Drafts.Started.Task.IsCompleted, Is.False);
-            Assert.That(fixture.ViewModel.IsBusy, Is.False);
+            Assert.That(fixture.ViewModel.Activity.IsBusy, Is.False);
         });
     }
 
@@ -189,8 +189,8 @@ public sealed class MainViewModelOperationSafetyTests
         var fixture = OpenWithApproved();
         fixture.Dialogs.ConfirmAnswer = true;
 
-        fixture.ViewModel.DraftAllCommand.Execute(null);
-        fixture.PumpUntil(() => !fixture.ViewModel.IsBusy && fixture.ViewModel.StatusText.StartsWith("Drafted", StringComparison.Ordinal));
+        fixture.ViewModel.Drafting.DraftAllCommand.Execute(null);
+        fixture.PumpUntil(() => !fixture.ViewModel.Activity.IsBusy && fixture.ViewModel.Activity.StatusText.StartsWith("Drafted", StringComparison.Ordinal));
 
         Assert.That(fixture.Translation("es").Text, Is.EqualTo("Draft a es"));
     }
@@ -200,8 +200,8 @@ public sealed class MainViewModelOperationSafetyTests
     {
         var fixture = MainViewModelFixture.Open(CatalogBuilder.WithEntries(["es"], "a"));
 
-        fixture.ViewModel.DraftAllCommand.Execute(null);
-        fixture.PumpUntil(() => !fixture.ViewModel.IsBusy && fixture.ViewModel.StatusText.StartsWith("Drafted", StringComparison.Ordinal));
+        fixture.ViewModel.Drafting.DraftAllCommand.Execute(null);
+        fixture.PumpUntil(() => !fixture.ViewModel.Activity.IsBusy && fixture.ViewModel.Activity.StatusText.StartsWith("Drafted", StringComparison.Ordinal));
 
         Assert.That(fixture.Dialogs.Confirmations, Is.Empty);
     }
@@ -214,7 +214,7 @@ public sealed class MainViewModelOperationSafetyTests
         var fixture = MainViewModelFixture.Open(catalog);
         fixture.Dialogs.ConfirmAnswer = false;
 
-        fixture.ViewModel.RemoveEntryCommand.Execute(null);
+        fixture.ViewModel.Commands.RemoveEntryCommand.Execute(null);
         fixture.Pump();
 
         Assert.Multiple(() =>
@@ -232,7 +232,7 @@ public sealed class MainViewModelOperationSafetyTests
         var fixture = MainViewModelFixture.Open(catalog);
         fixture.Dialogs.ConfirmAnswer = true;
 
-        fixture.ViewModel.RemoveEntryCommand.Execute(null);
+        fixture.ViewModel.Commands.RemoveEntryCommand.Execute(null);
         fixture.PumpUntil(() => catalog.Entries.Count == 0);
 
         Assert.That(fixture.Dialogs.Confirmations, Has.Count.EqualTo(1));
@@ -244,7 +244,7 @@ public sealed class MainViewModelOperationSafetyTests
         var catalog = CatalogBuilder.WithEntries(["es"], "a");
         var fixture = MainViewModelFixture.Open(catalog);
 
-        fixture.ViewModel.RemoveEntryCommand.Execute(null);
+        fixture.ViewModel.Commands.RemoveEntryCommand.Execute(null);
         fixture.PumpUntil(() => catalog.Entries.Count == 0);
 
         Assert.That(fixture.Dialogs.Confirmations, Is.Empty);
@@ -254,10 +254,10 @@ public sealed class MainViewModelOperationSafetyTests
     public void SelectionChange_ThatThrows_IsShownAsAMessage()
     {
         var fixture = MainViewModelFixture.Open(CatalogBuilder.WithEntries(["es"], "a", "b"));
-        fixture.ViewModel.Editor.Translations.Clear();
-        fixture.ViewModel.Editor.Translations.Add(null!);
+        fixture.ViewModel.Document.Editor.Translations.Clear();
+        fixture.ViewModel.Document.Editor.Translations.Add(null!);
 
-        fixture.ViewModel.EntryList.SelectedEntry = fixture.ViewModel.EntryList.Entries[1];
+        fixture.ViewModel.Document.EntryList.SelectedEntry = fixture.ViewModel.Document.EntryList.Entries[1];
         fixture.Pump();
 
         Assert.That(fixture.Dialogs.Messages, Has.Some.Contains("Selection failed"));
@@ -278,15 +278,15 @@ public sealed class MainViewModelOperationSafetyTests
     {
         var fixture = MainViewModelFixture.Open(catalog);
         fixture.Drafts.Gate = new TaskCompletionSource();
-        fixture.ViewModel.DraftMissingAndStaleCommand.Execute(null);
-        fixture.PumpUntil(() => fixture.ViewModel.IsBusy && fixture.Drafts.Started.Task.IsCompleted);
+        fixture.ViewModel.Drafting.DraftMissingAndStaleCommand.Execute(null);
+        fixture.PumpUntil(() => fixture.ViewModel.Activity.IsBusy && fixture.Drafts.Started.Task.IsCompleted);
         return fixture;
     }
 
     private static void FinishDrafting(MainViewModelFixture fixture)
     {
         fixture.Drafts.Gate!.SetResult();
-        fixture.PumpUntil(() => !fixture.ViewModel.IsBusy);
+        fixture.PumpUntil(() => !fixture.ViewModel.Activity.IsBusy);
     }
 
     private static CreateCatalogRequest NewCatalogRequest() =>

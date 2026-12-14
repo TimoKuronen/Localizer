@@ -23,18 +23,18 @@ public sealed class MainViewModelSettingsFailureTests
     public void OpenCatalog_UnreadableProjectFolders_OpensWithoutAFolderAndExplains()
     {
         var fixture = MainViewModelFixture.Open(CatalogBuilder.WithEntries(["es"], "a"), Binding);
-        Assert.That(fixture.ViewModel.HasProjectFolder, Is.True);
+        Assert.That(fixture.ViewModel.Exchange.HasProjectFolder, Is.True);
         fixture.ProjectSettings.FailureMessage = Failure;
 
-        fixture.ViewModel.OpenCatalogCommand.Execute(null);
-        fixture.PumpUntil(() => !fixture.ViewModel.OpenCatalogCommand.IsRunning);
+        fixture.ViewModel.Commands.OpenCatalogCommand.Execute(null);
+        fixture.PumpUntil(() => !fixture.ViewModel.Commands.OpenCatalogCommand.IsRunning);
 
         Assert.Multiple(() =>
         {
             Assert.That(fixture.Dialogs.Messages, Has.One.Contains(Failure));
-            Assert.That(fixture.ViewModel.HasCatalog, Is.True);
-            Assert.That(fixture.ViewModel.HasProjectFolder, Is.False);
-            Assert.That(fixture.ViewModel.StatusText, Does.StartWith("Opened"));
+            Assert.That(fixture.ViewModel.Document.HasCatalog, Is.True);
+            Assert.That(fixture.ViewModel.Exchange.HasProjectFolder, Is.False);
+            Assert.That(fixture.ViewModel.Activity.StatusText, Does.StartWith("Opened"));
         });
     }
 
@@ -51,13 +51,13 @@ public sealed class MainViewModelSettingsFailureTests
             DefaultSyntaxProfile = MessageSyntaxProfile.Plain
         };
 
-        fixture.ViewModel.NewCatalogCommand.Execute(null);
-        fixture.PumpUntil(() => !fixture.ViewModel.NewCatalogCommand.IsRunning);
+        fixture.ViewModel.Commands.NewCatalogCommand.Execute(null);
+        fixture.PumpUntil(() => !fixture.ViewModel.Commands.NewCatalogCommand.IsRunning);
 
         Assert.Multiple(() =>
         {
             Assert.That(fixture.Dialogs.Messages, Has.One.Contains(Failure));
-            Assert.That(fixture.ViewModel.HasCatalog, Is.True);
+            Assert.That(fixture.ViewModel.Document.HasCatalog, Is.True);
         });
     }
 
@@ -69,13 +69,13 @@ public sealed class MainViewModelSettingsFailureTests
         fixture.Dialogs.ProjectDirectory = "project";
         fixture.Dialogs.ProjectFolderResult = Binding;
 
-        fixture.ViewModel.SetProjectFolderCommand.Execute(null);
-        fixture.PumpUntil(() => !fixture.ViewModel.SetProjectFolderCommand.IsRunning);
+        fixture.ViewModel.Exchange.SetProjectFolderCommand.Execute(null);
+        fixture.PumpUntil(() => !fixture.ViewModel.Exchange.SetProjectFolderCommand.IsRunning);
 
         Assert.Multiple(() =>
         {
             Assert.That(fixture.Dialogs.Messages, Has.One.Contains(Failure));
-            Assert.That(fixture.ViewModel.HasProjectFolder, Is.False);
+            Assert.That(fixture.ViewModel.Exchange.HasProjectFolder, Is.False);
         });
     }
 
@@ -87,8 +87,8 @@ public sealed class MainViewModelSettingsFailureTests
         fixture.ModelPreference.ReadFailureMessage = Failure;
         fixture.Dialogs.ModelResult = new DraftModelChoice("mistral:latest");
 
-        fixture.ViewModel.ChooseDraftModelCommand.Execute(null);
-        fixture.PumpUntil(() => !fixture.ViewModel.ChooseDraftModelCommand.IsRunning);
+        fixture.ViewModel.Drafting.ChooseDraftModelCommand.Execute(null);
+        fixture.PumpUntil(() => !fixture.ViewModel.Drafting.ChooseDraftModelCommand.IsRunning);
 
         Assert.Multiple(() =>
         {
@@ -105,13 +105,13 @@ public sealed class MainViewModelSettingsFailureTests
         fixture.ModelPreference.WriteFailureMessage = Failure;
         fixture.Dialogs.ModelResult = new DraftModelChoice("mistral:latest");
 
-        fixture.ViewModel.ChooseDraftModelCommand.Execute(null);
-        fixture.PumpUntil(() => !fixture.ViewModel.ChooseDraftModelCommand.IsRunning);
+        fixture.ViewModel.Drafting.ChooseDraftModelCommand.Execute(null);
+        fixture.PumpUntil(() => !fixture.ViewModel.Drafting.ChooseDraftModelCommand.IsRunning);
 
         Assert.Multiple(() =>
         {
             Assert.That(fixture.Dialogs.Messages, Has.One.Contains(Failure));
-            Assert.That(fixture.ViewModel.StatusText, Does.Not.StartWith("Draft model:"));
+            Assert.That(fixture.ViewModel.Activity.StatusText, Does.Not.StartWith("Draft model:"));
         });
     }
 }

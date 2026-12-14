@@ -1,28 +1,62 @@
 using CommunityToolkit.Mvvm.Input;
 using Localizer.Application.UseCases;
 using Localizer.Core.Catalogs;
+using Localizer.Desktop.Services;
 
 namespace Localizer.Desktop.ViewModels;
 
-public partial class MainViewModel
+/// <summary>
+/// Finding a word in the source text and marking its translations Stale.
+/// </summary>
+public partial class SearchViewModel : ViewModelBase
 {
+    private readonly CatalogDocumentViewModel _document;
+    private readonly IPrompts _prompts;
+    private readonly IMessageWindows _messages;
+    private readonly FindSourceMatchesUseCase _findSourceMatches;
+    private readonly MarkForRedraftUseCase _markForRedraft;
     private string _findTerm = string.Empty;
     private bool _findWholeWord = true;
+
+    private ActivityViewModel Activity => _document.Activity;
+
+    public SearchViewModel(
+        CatalogDocumentViewModel document,
+        IPrompts prompts,
+        IMessageWindows messages,
+        FindSourceMatchesUseCase findSourceMatches,
+        MarkForRedraftUseCase markForRedraft)
+    {
+        _document = document;
+        _prompts = prompts;
+        _messages = messages;
+        _findSourceMatches = findSourceMatches;
+        _markForRedraft = markForRedraft;
+        document.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(CatalogDocumentViewModel.CanRunCatalogCommands))
+            {
+                FindInSourceCommand.NotifyCanExecuteChanged();
+            }
+        };
+    }
 
     /// <summary>
     /// Raised when the view should show the highlighted translation and put keyboard focus in it.
     /// </summary>
     public event EventHandler? TranslationOpenRequested;
 
+    private bool CanRunCatalogCommands => _document.CanRunCatalogCommands;
+
     [RelayCommand(CanExecute = nameof(CanRunCatalogCommands))]
     private async Task FindInSourceAsync()
     {
-        if (!await CommitPendingEditsAsync().ConfigureAwait(true))
+        if (!await _document.CommitPendingEditsAsync().ConfigureAwait(true))
         {
             return;
         }
 
-        var catalog = _session.Catalog!;
+        var catalog = _document.Session.Catalog!;
 
         var search = new FindInSourceViewModel(
             catalog.RequiredLocales.Select(locale => locale.Value).Order(StringComparer.Ordinal).ToList(),
@@ -39,10 +73,8 @@ public partial class MainViewModel
         }
         else if (search.OpenRequest is { } match)
         {
-            var row = EntryList.Find(match.Key);
-            EntryList.SelectSilently(row);
-            LoadSelectedEntry(row);
-            SelectReviewTarget(match.Locale);
+            _document.SelectWithoutCommit(_document.EntryList.Find(match.Key));
+            _document.SelectReviewTarget(match.Locale);
             TranslationOpenRequested?.Invoke(this, EventArgs.Empty);
         }
     }
@@ -55,13 +87,13 @@ public partial class MainViewModel
             GlossaryLine = search.GlossaryLine
         });
 
-        IsDirty = outcome.MarkedCount > 0 || outcome.GlossaryChanged || IsDirty;
-        RefreshFromCatalog(selectKey: EntryList.SelectedEntry?.Key);
-        RunValidation();
+        _document.IsDirty = outcome.MarkedCount > 0 || outcome.GlossaryChanged || _document.IsDirty;
+        _document.Refresh(selectKey: _document.EntryList.SelectedEntry?.Key);
+        _document.Validate();
 
         var glossary = outcome.GlossaryChanged ? " Added the glossary line." : string.Empty;
-        StatusText = $"Marked {outcome.MarkedCount} translations Stale.{glossary} Press F6 to review them.";
-        ReviewFocusRequested?.Invoke(this, EventArgs.Empty);
+        Activity.StatusText = $"Marked {outcome.MarkedCount} translations Stale.{glossary} Press F6 to review them.";
+        _document.RequestReviewFocus();
 
         if (outcome.FailureMessages.Count > 0)
         {

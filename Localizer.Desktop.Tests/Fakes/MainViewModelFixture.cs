@@ -50,13 +50,13 @@ internal sealed class MainViewModelFixture
         }
 
         fixture.Dialogs.OpenPath = CatalogPath;
-        fixture.ViewModel.OpenCatalogCommand.Execute(null);
-        fixture.PumpUntil(() => fixture.ViewModel.HasCatalog && !fixture.ViewModel.IsBusy);
+        fixture.ViewModel.Commands.OpenCatalogCommand.Execute(null);
+        fixture.PumpUntil(() => fixture.ViewModel.Document.HasCatalog && !fixture.ViewModel.Activity.IsBusy);
         return fixture;
     }
 
     public TranslationEditViewModel Translation(string locale) =>
-        ViewModel.Editor.Translations.Single(translation => translation.Locale == locale);
+        ViewModel.Document.Editor.Translations.Single(translation => translation.Locale == locale);
 
     public void PumpUntil(Func<bool> condition)
     {

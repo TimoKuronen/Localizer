@@ -11,13 +11,13 @@ public sealed class OpenCatalogFileTests
     public void OpenCatalogFile_LoadsTheGivenPathWithoutAskingForOne()
     {
         using var window = ReviewWindowHarness.Open(CreateCatalog());
-        window.ViewModel.StatusText = string.Empty;
+        window.ViewModel.Activity.StatusText = string.Empty;
 
-        _ = window.ViewModel.OpenCatalogFileAsync(window.CatalogPath);
-        window.PumpUntil(() => window.ViewModel.StatusText.Length > 0);
+        _ = window.ViewModel.Commands.OpenCatalogFileAsync(window.CatalogPath);
+        window.PumpUntil(() => window.ViewModel.Activity.StatusText.Length > 0);
 
-        Assert.That(window.ViewModel.StatusText, Is.EqualTo($"Opened {window.CatalogPath}"));
-        Assert.That(window.ViewModel.EntryList.Entries, Has.Count.EqualTo(1));
+        Assert.That(window.ViewModel.Activity.StatusText, Is.EqualTo($"Opened {window.CatalogPath}"));
+        Assert.That(window.ViewModel.Document.EntryList.Entries, Has.Count.EqualTo(1));
     }
 
     [AvaloniaTest]
@@ -25,7 +25,7 @@ public sealed class OpenCatalogFileTests
     {
         using var window = ReviewWindowHarness.Open(CreateCatalog());
 
-        _ = window.ViewModel.OpenCatalogFileAsync(window.CatalogPath + ".missing");
+        _ = window.ViewModel.Commands.OpenCatalogFileAsync(window.CatalogPath + ".missing");
         window.PumpUntil(() => window.Messages.Count > 0);
 
         Assert.That(window.Messages[0], Does.StartWith("Open catalog failed"));
