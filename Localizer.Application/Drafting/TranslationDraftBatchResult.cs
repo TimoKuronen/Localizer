@@ -10,5 +10,3 @@ public sealed record TranslationDraftBatchResult
 
     public IReadOnlyList<string> ItemFailures { get; init; } = [];
 }
-
-// Completed counts every attempted item, whether it produced a draft or a failure.

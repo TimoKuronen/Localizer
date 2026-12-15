@@ -14,6 +14,7 @@ public partial class FindInSourceViewModel : ViewModelBase
     public const string AllLocales = "All locales";
 
     private readonly Func<string, bool, IReadOnlyList<SourceMatch>> _search;
+    private bool _selectingAll;
 
     public FindInSourceViewModel(
         IReadOnlyList<string> locales,
@@ -95,10 +96,15 @@ public partial class FindInSourceViewModel : ViewModelBase
 
     private void SetSelection(bool selected)
     {
+        // Counting the ticked rows is linear, so a bulk change reports once at the end.
+        _selectingAll = true;
         foreach (var row in Rows.Where(row => row.CanSelect))
         {
             row.IsSelected = selected;
         }
+
+        _selectingAll = false;
+        RefreshMarkState();
     }
 
     // Properties change during construction, before every one of them has a value.
@@ -135,7 +141,13 @@ public partial class FindInSourceViewModel : ViewModelBase
         RefreshMarkState();
     }
 
-    private void OnRowChanged(object? sender, PropertyChangedEventArgs e) => RefreshMarkState();
+    private void OnRowChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (!_selectingAll)
+        {
+            RefreshMarkState();
+        }
+    }
 
     private void RefreshMarkState()
     {

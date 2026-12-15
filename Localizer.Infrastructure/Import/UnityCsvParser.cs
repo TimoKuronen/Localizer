@@ -131,9 +131,8 @@ internal static partial class UnityCsvParser
         };
     }
 
-    public static string FormatHeader(string localeCode, bool isSourceLocale)
+    public static string FormatHeader(string localeCode)
     {
-        _ = isSourceLocale;
         var languageCode = localeCode.Split('-')[0];
         var displayName = LanguageDisplayNames.TryGetValue(languageCode, out var known)
             ? known

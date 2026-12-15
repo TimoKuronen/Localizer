@@ -1,17 +1,22 @@
-// Parses indexed composite placeholders like {0} and treats {{ and }} as literal braces.
-// Accepts {index} and {index:format}; the format text is kept but not interpreted.
+using Localizer.Core.Identity;
+using Localizer.Core.Validation;
+
 namespace Localizer.Core.Syntax;
 
+/// <summary>
+/// Parses indexed composite placeholders like {0} and treats {{ and }} as literal braces.
+/// Accepts {index} and {index:format}; the format text is kept but not interpreted.
+/// </summary>
 public sealed class CompositeMessageParser : IMessageSyntaxParser
 {
     public MessageParseResult Parse(
         string text,
-        Identity.EntryKey? entryKey = null,
-        Identity.Locale? locale = null)
+        EntryKey? entryKey = null,
+        Locale? locale = null)
     {
         var segments = new List<MessageSegment>();
         var placeholderIndices = new List<int>();
-        var diagnostics = new List<Validation.ValidationDiagnostic>();
+        var diagnostics = new List<ValidationDiagnostic>();
         var literalBuilder = new System.Text.StringBuilder();
 
         void FlushLiteral()
@@ -43,11 +48,11 @@ public sealed class CompositeMessageParser : IMessageSyntaxParser
                 if (closingBraceIndex < 0)
                 {
                     diagnostics.Add(CreateDiagnostic(
-                        Validation.DiagnosticCodes.SyntaxCompositeUnbalancedBrace,
+                        DiagnosticCodes.SyntaxCompositeUnbalancedBrace,
                         "Composite text contains an opening brace without a matching closing brace.",
                         entryKey,
                         locale,
-                        new Validation.ValidationLocation(placeholderStart, text.Length - placeholderStart)));
+                        new ValidationLocation(placeholderStart, text.Length - placeholderStart)));
                     break;
                 }
 
@@ -59,7 +64,7 @@ public sealed class CompositeMessageParser : IMessageSyntaxParser
                         error.Message,
                         entryKey,
                         locale,
-                        new Validation.ValidationLocation(
+                        new ValidationLocation(
                             placeholderStart,
                             closingBraceIndex - placeholderStart + 1)));
                 }
@@ -83,11 +88,11 @@ public sealed class CompositeMessageParser : IMessageSyntaxParser
                 }
 
                 diagnostics.Add(CreateDiagnostic(
-                    Validation.DiagnosticCodes.SyntaxCompositeUnexpectedClosingBrace,
+                    DiagnosticCodes.SyntaxCompositeUnexpectedClosingBrace,
                     "Composite text contains a closing brace that is not part of a placeholder or escaped pair.",
                     entryKey,
                     locale,
-                    new Validation.ValidationLocation(index, 1)));
+                    new ValidationLocation(index, 1)));
                 continue;
             }
 
@@ -117,7 +122,7 @@ public sealed class CompositeMessageParser : IMessageSyntaxParser
         if (inner.Length == 0)
         {
             error = (
-                Validation.DiagnosticCodes.SyntaxCompositeInvalidPlaceholder,
+                DiagnosticCodes.SyntaxCompositeInvalidPlaceholder,
                 "Composite placeholders cannot be empty.");
             return false;
         }
@@ -131,7 +136,7 @@ public sealed class CompositeMessageParser : IMessageSyntaxParser
         if (indexLength == 0)
         {
             error = (
-                Validation.DiagnosticCodes.SyntaxCompositeNamedPlaceholderUnsupported,
+                DiagnosticCodes.SyntaxCompositeNamedPlaceholderUnsupported,
                 "Composite placeholders must use zero-based numeric indices.");
             return false;
         }
@@ -139,7 +144,7 @@ public sealed class CompositeMessageParser : IMessageSyntaxParser
         if (!int.TryParse(inner[..indexLength], out placeholderIndex))
         {
             error = (
-                Validation.DiagnosticCodes.SyntaxCompositeInvalidPlaceholder,
+                DiagnosticCodes.SyntaxCompositeInvalidPlaceholder,
                 "Composite placeholder index is out of range.");
             return false;
         }
@@ -149,7 +154,7 @@ public sealed class CompositeMessageParser : IMessageSyntaxParser
             if (inner[indexLength] != ':')
             {
                 error = (
-                    Validation.DiagnosticCodes.SyntaxCompositeInvalidPlaceholder,
+                    DiagnosticCodes.SyntaxCompositeInvalidPlaceholder,
                     "Composite placeholder contains unsupported syntax after the index.");
                 return false;
             }
@@ -160,15 +165,15 @@ public sealed class CompositeMessageParser : IMessageSyntaxParser
         return true;
     }
 
-    private static Validation.ValidationDiagnostic CreateDiagnostic(
+    private static ValidationDiagnostic CreateDiagnostic(
         string code,
         string message,
-        Identity.EntryKey? entryKey,
-        Identity.Locale? locale,
-        Validation.ValidationLocation location) =>
+        EntryKey? entryKey,
+        Locale? locale,
+        ValidationLocation location) =>
         new(
             code,
-            Validation.ValidationSeverity.Error,
+            ValidationSeverity.Error,
             message,
             entryKey,
             locale,

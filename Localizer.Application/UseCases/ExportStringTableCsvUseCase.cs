@@ -7,8 +7,6 @@ namespace Localizer.Application.UseCases;
 public sealed record ExportStringTableCsvOutcome
 {
     public required UseCaseResult Result { get; init; }
-
-    public string? WrittenFilePath { get; init; }
 }
 
 public sealed class ExportStringTableCsvUseCase
@@ -31,11 +29,7 @@ public sealed class ExportStringTableCsvUseCase
         try
         {
             await _exporter.ExportAsync(path, catalog, ApprovedLocaleTexts.From(catalog), cancellationToken).ConfigureAwait(false);
-            return new ExportStringTableCsvOutcome
-            {
-                Result = UseCaseResult.Success(),
-                WrittenFilePath = path
-            };
+            return new ExportStringTableCsvOutcome { Result = UseCaseResult.Success() };
         }
         catch (CatalogPersistenceException exception)
         {

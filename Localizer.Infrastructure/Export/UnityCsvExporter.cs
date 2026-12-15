@@ -33,8 +33,8 @@ public sealed class UnityCsvExporter : IStringTableCsvExporter
             texts => texts.Locale,
             texts => texts.Texts.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal));
         var builder = new StringBuilder();
-        var headers = new List<string> { "Key", "Id", UnityCsvParser.FormatHeader(catalog.SourceLocale.Value, isSourceLocale: true) };
-        headers.AddRange(catalog.RequiredLocales.Select(locale => UnityCsvParser.FormatHeader(locale.Value, isSourceLocale: false)));
+        var headers = new List<string> { "Key", "Id", UnityCsvParser.FormatHeader(catalog.SourceLocale.Value) };
+        headers.AddRange(catalog.RequiredLocales.Select(locale => UnityCsvParser.FormatHeader(locale.Value)));
 
         AppendRecord(builder, headers);
 

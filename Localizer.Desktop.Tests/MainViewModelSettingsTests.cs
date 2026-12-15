@@ -1,7 +1,6 @@
 using Avalonia.Headless.NUnit;
 using Localizer.Application.UseCases;
 using Localizer.Core.Syntax;
-using Localizer.Desktop.Services;
 using Localizer.Desktop.Tests.Fakes;
 
 namespace Localizer.Desktop.Tests;

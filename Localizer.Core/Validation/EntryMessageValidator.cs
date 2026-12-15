@@ -1,18 +1,24 @@
-// Validates one message string and compares a translation against its source structure.
-// Combines syntax parsing, placeholder parity, and configured entry constraints.
+using Localizer.Core.Catalogs;
+using Localizer.Core.Identity;
+using Localizer.Core.Syntax;
+
 namespace Localizer.Core.Validation;
 
+/// <summary>
+/// Validates one message string and compares a translation against its source structure.
+/// Combines syntax parsing, placeholder parity, and configured entry constraints.
+/// </summary>
 public static class EntryMessageValidator
 {
     public static IReadOnlyList<ValidationDiagnostic> ValidateText(
-        Catalogs.Catalog catalog,
-        Catalogs.CatalogEntry entry,
+        Catalog catalog,
+        CatalogEntry entry,
         string text,
-        Identity.Locale? locale)
+        Locale? locale)
     {
         var diagnostics = new List<ValidationDiagnostic>();
         var syntaxProfile = catalog.GetEffectiveSyntaxProfile(entry);
-        var parser = Syntax.MessageSyntaxParserFactory.GetParser(syntaxProfile);
+        var parser = MessageSyntaxParserFactory.GetParser(syntaxProfile);
         var parseResult = parser.Parse(text, entry.Key, locale);
 
         diagnostics.AddRange(parseResult.Diagnostics);
@@ -22,9 +28,9 @@ public static class EntryMessageValidator
     }
 
     public static IReadOnlyList<ValidationDiagnostic> ValidateTranslationAgainstSource(
-        Catalogs.Catalog catalog,
-        Catalogs.CatalogEntry entry,
-        Identity.Locale locale)
+        Catalog catalog,
+        CatalogEntry entry,
+        Locale locale)
     {
         if (!entry.Translations.TryGetValue(locale, out var translation))
         {
@@ -33,7 +39,7 @@ public static class EntryMessageValidator
 
         var diagnostics = new List<ValidationDiagnostic>();
         var syntaxProfile = catalog.GetEffectiveSyntaxProfile(entry);
-        var parser = Syntax.MessageSyntaxParserFactory.GetParser(syntaxProfile);
+        var parser = MessageSyntaxParserFactory.GetParser(syntaxProfile);
 
         var sourceParse = parser.Parse(entry.SourceText, entry.Key, catalog.SourceLocale);
         diagnostics.AddRange(sourceParse.Diagnostics);
@@ -45,7 +51,7 @@ public static class EntryMessageValidator
 
         if (sourceParse.Success
             && translationParse.Success
-            && syntaxProfile == Syntax.MessageSyntaxProfile.Composite)
+            && syntaxProfile == MessageSyntaxProfile.Composite)
         {
             diagnostics.AddRange(PlaceholderStructureValidator.Compare(
                 sourceParse.Message!,

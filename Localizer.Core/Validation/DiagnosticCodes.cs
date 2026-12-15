@@ -1,7 +1,9 @@
-// Stable machine-readable codes for every validation finding in version 1.
-// Codes stay fixed so tests, export reports, and future UI can rely on them.
 namespace Localizer.Core.Validation;
 
+/// <summary>
+/// Stable machine-readable codes for every validation finding.
+/// Codes stay fixed so tests and export reports can rely on them.
+/// </summary>
 public static class DiagnosticCodes
 {
     public const string SyntaxCompositeUnbalancedBrace = "syntax.composite.unbalanced_brace";

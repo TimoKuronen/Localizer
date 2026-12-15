@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Headless;
-using Localizer.Desktop;
 using Localizer.Desktop.Tests;
 
 [assembly: AvaloniaTestApplication(typeof(TestAppBuilder))]

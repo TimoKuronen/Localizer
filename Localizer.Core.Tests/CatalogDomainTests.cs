@@ -1,4 +1,5 @@
 using Localizer.Core.Catalogs;
+using Localizer.Core.Errors;
 using Localizer.Core.Fingerprints;
 using Localizer.Core.Identity;
 using Localizer.Core.Lifecycle;
@@ -23,7 +24,7 @@ public sealed class EntryKeyTests
     [TestCase("menu.start\n")]
     public void Create_RejectsInvalidKey(string value)
     {
-        Assert.Throws<Errors.DomainValidationException>(() => EntryKey.Create(value));
+        Assert.Throws<DomainValidationException>(() => EntryKey.Create(value));
     }
 }
 
@@ -61,7 +62,7 @@ public sealed class LocaleTests
     [TestCase("\u212aa")]
     public void Create_RejectsValuesThatAreNotLanguageTags(string value)
     {
-        Assert.Throws<Errors.DomainValidationException>(() => Locale.Create(value));
+        Assert.Throws<DomainValidationException>(() => Locale.Create(value));
     }
 }
 
@@ -102,7 +103,7 @@ public sealed class CatalogTests
         var catalog = CreateCatalog();
         catalog.AddEntry(CreateEntry("menu_start", "Start"));
 
-        Assert.Throws<Errors.DomainValidationException>(
+        Assert.Throws<DomainValidationException>(
             () => catalog.AddEntry(CreateEntry("menu_start", "Begin")));
     }
 
@@ -112,10 +113,41 @@ public sealed class CatalogTests
         var catalog = CreateCatalog();
         catalog.AddEntry(CreateEntry("Menu_Start", "Start"));
 
-        var exception = Assert.Throws<Errors.DomainValidationException>(
+        var exception = Assert.Throws<DomainValidationException>(
             () => catalog.AddEntry(CreateEntry("menu_start", "Start")));
 
         Assert.That(exception!.Code, Is.EqualTo(EntryKeyRules.CaseInsensitiveCollisionCode));
+    }
+
+    [Test]
+    public void AddEntry_AfterRemovingAKey_AcceptsItInAnotherCase()
+    {
+        var catalog = CreateCatalog();
+        catalog.AddEntry(CreateEntry("Menu_Start", "Start"));
+        catalog.RemoveEntry(EntryKey.Create("Menu_Start"));
+
+        catalog.AddEntry(CreateEntry("menu_start", "Start"));
+
+        Assert.That(catalog.Entries, Has.Count.EqualTo(1));
+    }
+
+    [Test]
+    public void GetCurrentFingerprint_FollowsTheCatalogWideInputs()
+    {
+        var catalog = CreateCatalog();
+        var entry = CreateEntry("menu_start", "Start");
+        catalog.AddEntry(entry);
+        var original = catalog.GetCurrentFingerprint(entry);
+
+        catalog.ConfigureLocales(Locale.Create("fr"), [Locale.Create("de")]);
+        var afterLocale = catalog.GetCurrentFingerprint(entry);
+        catalog.SetDefaultSyntaxProfile(
+            catalog.DefaultSyntaxProfile == MessageSyntaxProfile.Plain
+                ? MessageSyntaxProfile.Composite
+                : MessageSyntaxProfile.Plain);
+
+        Assert.That(afterLocale, Is.Not.EqualTo(original));
+        Assert.That(catalog.GetCurrentFingerprint(entry), Is.Not.EqualTo(afterLocale));
     }
 
     [Test]
@@ -327,7 +359,7 @@ public sealed class CatalogTests
     {
         var catalog = CreateCatalog();
 
-        Assert.Throws<Errors.DomainValidationException>(
+        Assert.Throws<DomainValidationException>(
             () => catalog.AddEntry(CreateEntry("menu_start", string.Empty)));
     }
 
@@ -343,7 +375,7 @@ public sealed class CatalogTests
     [Test]
     public void RequiredLocales_CannotIncludeSourceLocale()
     {
-        Assert.Throws<Errors.DomainValidationException>(() =>
+        Assert.Throws<DomainValidationException>(() =>
             new Catalog(
                 1,
                 CatalogId.Create("runner-game"),
@@ -368,7 +400,7 @@ public sealed class CatalogTests
     {
         var catalog = CreateCatalog();
 
-        var exception = Assert.Throws<Errors.DomainValidationException>(
+        var exception = Assert.Throws<DomainValidationException>(
             () => catalog.ReplaceEntry(CreateEntry("missing", "Text")));
 
         Assert.That(exception!.Code, Is.EqualTo("entry.not_found"));
@@ -412,6 +444,6 @@ public sealed class FingerprintTests
     [Test]
     public void Parse_RejectsInvalidFingerprint()
     {
-        Assert.Throws<Errors.DomainValidationException>(() => Fingerprint.Parse("md5:deadbeef"));
+        Assert.Throws<DomainValidationException>(() => Fingerprint.Parse("md5:deadbeef"));
     }
 }

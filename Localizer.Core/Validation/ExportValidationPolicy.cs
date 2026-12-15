@@ -1,10 +1,15 @@
-// Decides whether a catalog is ready for production export across all required locales.
-// Blocks export when work is missing, stale, unapproved, or has blocking validation errors.
+using Localizer.Core.Catalogs;
+using Localizer.Core.Lifecycle;
+
 namespace Localizer.Core.Validation;
 
+/// <summary>
+/// Decides whether a catalog is ready for production export across all required locales.
+/// Blocks export when work is missing, stale, unapproved, or has blocking validation errors.
+/// </summary>
 public static class ExportValidationPolicy
 {
-    public static ValidationResult Evaluate(Catalogs.Catalog catalog)
+    public static ValidationResult Evaluate(Catalog catalog)
     {
         var diagnostics = new List<ValidationDiagnostic>();
 
@@ -16,7 +21,7 @@ public static class ExportValidationPolicy
 
                 switch (effectiveStatus)
                 {
-                    case Lifecycle.TranslationEffectiveStatus.Missing:
+                    case TranslationEffectiveStatus.Missing:
                         diagnostics.Add(new ValidationDiagnostic(
                             DiagnosticCodes.ExportTranslationMissing,
                             ValidationSeverity.Error,
@@ -24,7 +29,7 @@ public static class ExportValidationPolicy
                             entry.Key,
                             locale));
                         continue;
-                    case Lifecycle.TranslationEffectiveStatus.Stale:
+                    case TranslationEffectiveStatus.Stale:
                         diagnostics.Add(new ValidationDiagnostic(
                             DiagnosticCodes.ExportTranslationStale,
                             ValidationSeverity.Error,
@@ -32,7 +37,7 @@ public static class ExportValidationPolicy
                             entry.Key,
                             locale));
                         continue;
-                    case Lifecycle.TranslationEffectiveStatus.Draft:
+                    case TranslationEffectiveStatus.Draft:
                         diagnostics.Add(new ValidationDiagnostic(
                             DiagnosticCodes.ExportTranslationDraft,
                             ValidationSeverity.Error,

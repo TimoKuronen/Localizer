@@ -1,3 +1,6 @@
+using Localizer.Core.Identity;
+using Localizer.Core.Syntax;
+
 namespace Localizer.Core.Validation;
 
 /// <summary>
@@ -8,10 +11,10 @@ namespace Localizer.Core.Validation;
 public static class PlaceholderStructureValidator
 {
     public static IReadOnlyList<ValidationDiagnostic> Compare(
-        Syntax.ParsedMessage source,
-        Syntax.ParsedMessage translation,
-        Identity.EntryKey entryKey,
-        Identity.Locale locale)
+        ParsedMessage source,
+        ParsedMessage translation,
+        EntryKey entryKey,
+        Locale locale)
     {
         var sourceCounts = CountByIndex(source);
         var translationCounts = CountByIndex(translation);
@@ -37,7 +40,7 @@ public static class PlaceholderStructureValidator
         return diagnostics;
     }
 
-    private static Dictionary<int, int> CountByIndex(Syntax.ParsedMessage message) =>
+    private static Dictionary<int, int> CountByIndex(ParsedMessage message) =>
         message.PlaceholderIndices.CountBy(index => index).ToDictionary();
 
     private static string DescribeDifference(int index, int expected, int actual)

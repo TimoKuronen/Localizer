@@ -6,7 +6,9 @@ using Localizer.Core.Validation;
 
 namespace Localizer.Core.Catalogs;
 
-// Translation lifecycle transitions. Every transition replaces the entry, so a refused one changes nothing.
+/// <summary>
+/// Translation lifecycle transitions. Every transition replaces the entry, so a refused one changes nothing.
+/// </summary>
 public sealed partial class Catalog
 {
     // Marker fingerprints never match a computed one. The second keeps repeated invalidation a visible change.

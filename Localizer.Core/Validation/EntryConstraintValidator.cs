@@ -1,14 +1,19 @@
-// Checks configured length, line, and term restrictions against a piece of text.
-// Each constraint uses its own measuring rule so UI and file-size limits stay accurate.
+using Localizer.Core.Catalogs;
+using Localizer.Core.Identity;
+
 namespace Localizer.Core.Validation;
 
+/// <summary>
+/// Checks configured length, line, and term restrictions against a piece of text.
+/// Each constraint uses its own measuring rule so UI and file-size limits stay accurate.
+/// </summary>
 public static class EntryConstraintValidator
 {
     public static IReadOnlyList<ValidationDiagnostic> Validate(
         string text,
-        Catalogs.EntryConstraints constraints,
-        Identity.EntryKey entryKey,
-        Identity.Locale? locale)
+        EntryConstraints constraints,
+        EntryKey entryKey,
+        Locale? locale)
     {
         var diagnostics = new List<ValidationDiagnostic>();
 
