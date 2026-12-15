@@ -22,8 +22,6 @@ public sealed record UpdateCatalogEntryRequest
 
     public MessageSyntaxProfile? SyntaxProfileOverride { get; init; }
 
-    public bool ClearSyntaxProfileOverride { get; init; }
-
     public ExternalIds? ExternalIds { get; init; }
 }
 
@@ -39,10 +37,6 @@ public sealed class UpdateCatalogEntryUseCase
             var key = EntryKey.Create(request.Key);
             var existing = catalog.GetEntry(key);
 
-            var syntaxOverride = request.ClearSyntaxProfileOverride
-                ? null
-                : request.SyntaxProfileOverride ?? existing.SyntaxProfileOverride;
-
             var updated = existing with
             {
                 SourceText = request.SourceText,
@@ -51,7 +45,7 @@ public sealed class UpdateCatalogEntryUseCase
                 DeveloperNotes = request.DeveloperNotes,
                 Context = request.Context ?? existing.Context,
                 Constraints = request.Constraints ?? existing.Constraints,
-                SyntaxProfileOverride = syntaxOverride,
+                SyntaxProfileOverride = request.SyntaxProfileOverride ?? existing.SyntaxProfileOverride,
                 ExternalIds = request.ExternalIds ?? existing.ExternalIds
             };
 

@@ -36,12 +36,6 @@ public sealed record DraftPreviewLocaleSummary
 
 public sealed record DraftPreviewReport
 {
-    public static DraftPreviewReport Empty { get; } = new()
-    {
-        LocaleSummaries = [],
-        SkippedItems = []
-    };
-
     public required IReadOnlyList<DraftPreviewLocaleSummary> LocaleSummaries { get; init; }
 
     public required IReadOnlyList<DraftPreviewSkippedItem> SkippedItems { get; init; }

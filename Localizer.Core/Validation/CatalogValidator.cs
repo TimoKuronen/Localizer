@@ -1,10 +1,16 @@
-// Runs read-only validation across a whole catalog, one entry, or one translation.
-// Collects syntax, constraint, and placeholder findings without changing any catalog data.
+using Localizer.Core.Catalogs;
+using Localizer.Core.Identity;
+using Localizer.Core.Syntax;
+
 namespace Localizer.Core.Validation;
 
+/// <summary>
+/// Runs read-only validation across a whole catalog, one entry, or one translation.
+/// Collects syntax, constraint, and placeholder findings without changing any catalog data.
+/// </summary>
 public static class CatalogValidator
 {
-    public static ValidationResult Validate(Catalogs.Catalog catalog)
+    public static ValidationResult Validate(Catalog catalog)
     {
         var diagnostics = new List<ValidationDiagnostic>();
 
@@ -16,7 +22,7 @@ public static class CatalogValidator
         return ValidationResult.FromDiagnostics(diagnostics);
     }
 
-    public static ValidationResult ValidateEntry(Catalogs.Catalog catalog, Catalogs.CatalogEntry entry)
+    public static ValidationResult ValidateEntry(Catalog catalog, CatalogEntry entry)
     {
         var diagnostics = new List<ValidationDiagnostic>();
 
@@ -36,9 +42,9 @@ public static class CatalogValidator
     }
 
     public static ValidationResult ValidateTranslation(
-        Catalogs.Catalog catalog,
-        Catalogs.CatalogEntry entry,
-        Identity.Locale locale)
+        Catalog catalog,
+        CatalogEntry entry,
+        Locale locale)
     {
         if (!entry.Translations.ContainsKey(locale))
         {
@@ -52,15 +58,15 @@ public static class CatalogValidator
     // Advisory only: glue strings such as "{0} {1}" have nothing to translate, which confuses reviewers.
     // Kept out of translation validation so it never affects approval or export.
     private static IEnumerable<ValidationDiagnostic> ValidateSourceShape(
-        Catalogs.Catalog catalog,
-        Catalogs.CatalogEntry entry)
+        Catalog catalog,
+        CatalogEntry entry)
     {
-        if (catalog.GetEffectiveSyntaxProfile(entry) != Syntax.MessageSyntaxProfile.Composite)
+        if (catalog.GetEffectiveSyntaxProfile(entry) != MessageSyntaxProfile.Composite)
         {
             yield break;
         }
 
-        var parser = Syntax.MessageSyntaxParserFactory.GetParser(Syntax.MessageSyntaxProfile.Composite);
+        var parser = MessageSyntaxParserFactory.GetParser(MessageSyntaxProfile.Composite);
         var parse = parser.Parse(entry.SourceText, entry.Key, catalog.SourceLocale);
         if (!parse.Success || !IsPlaceholderOnly(parse.Message!))
         {
@@ -75,9 +81,9 @@ public static class CatalogValidator
             catalog.SourceLocale);
     }
 
-    private static bool IsPlaceholderOnly(Syntax.ParsedMessage message) =>
-        message.Segments.Any(segment => segment is Syntax.PlaceholderSegment)
+    private static bool IsPlaceholderOnly(ParsedMessage message) =>
+        message.Segments.Any(segment => segment is PlaceholderSegment)
         && message.Segments.All(segment =>
-            segment is Syntax.PlaceholderSegment
-            || segment is Syntax.LiteralSegment literal && string.IsNullOrWhiteSpace(literal.Text));
+            segment is PlaceholderSegment
+            || segment is LiteralSegment literal && string.IsNullOrWhiteSpace(literal.Text));
 }

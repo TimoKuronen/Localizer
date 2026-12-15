@@ -1,4 +1,6 @@
+using System.Runtime.CompilerServices;
 using Localizer.Core.Errors;
+using Localizer.Core.Fingerprints;
 using Localizer.Core.Identity;
 using Localizer.Core.Lifecycle;
 using Localizer.Core.Syntax;
@@ -8,6 +10,12 @@ namespace Localizer.Core.Catalogs;
 public sealed partial class Catalog
 {
     private readonly Dictionary<EntryKey, CatalogEntry> _entries = new();
+
+    private readonly HashSet<string> _keysIgnoringCase = new(StringComparer.OrdinalIgnoreCase);
+
+    // Hashing the inputs dominates status lookups. An edit replaces the entry instance, so only the
+    // catalog-wide inputs require clearing.
+    private readonly ConditionalWeakTable<CatalogEntry, Fingerprint> _fingerprints = new();
 
     public Catalog(
         int schemaVersion,
@@ -77,6 +85,7 @@ public sealed partial class Catalog
         ValidateTranslations(entry);
 
         _entries.Add(entry.Key, entry);
+        _keysIgnoringCase.Add(entry.Key.Value);
     }
 
     public void ReplaceEntry(CatalogEntry entry)
@@ -103,6 +112,8 @@ public sealed partial class Catalog
                 DomainErrorCodes.EntryNotFound,
                 $"No entry with key '{key.Value}' exists.");
         }
+
+        _keysIgnoringCase.Remove(key.Value);
     }
 
     public void ConfigureLocales(Locale sourceLocale, IReadOnlyList<Locale> requiredLocales)
@@ -118,11 +129,13 @@ public sealed partial class Catalog
 
         SourceLocale = sourceLocale;
         RequiredLocales = requiredLocales.ToList();
+        _fingerprints.Clear();
     }
 
     public void SetDefaultSyntaxProfile(MessageSyntaxProfile defaultSyntaxProfile)
     {
         DefaultSyntaxProfile = defaultSyntaxProfile;
+        _fingerprints.Clear();
     }
 
     public void SetDraftGuidance(string? projectContext, string? glossary)
@@ -131,8 +144,8 @@ public sealed partial class Catalog
         Glossary = NormalizeGuidance(glossary);
     }
 
-    public Fingerprints.Fingerprint GetCurrentFingerprint(CatalogEntry entry) =>
-        Fingerprints.FingerprintCanonicalization.ComputeForEntry(entry, SourceLocale, DefaultSyntaxProfile);
+    public Fingerprint GetCurrentFingerprint(CatalogEntry entry) =>
+        _fingerprints.GetValue(entry, ComputeFingerprint);
 
     public MessageSyntaxProfile GetEffectiveSyntaxProfile(CatalogEntry entry) =>
         entry.SyntaxProfileOverride ?? DefaultSyntaxProfile;
@@ -144,17 +157,17 @@ public sealed partial class Catalog
         return TranslationStatusCalculator.GetEffectiveStatus(translation, currentFingerprint);
     }
 
+    private Fingerprint ComputeFingerprint(CatalogEntry entry) =>
+        FingerprintCanonicalization.ComputeForEntry(entry, SourceLocale, DefaultSyntaxProfile);
+
+    // Runs after the exact duplicate check, so a hit differs from the key in case only.
     private void EnsureNoCaseInsensitiveCollision(EntryKey key)
     {
-        var caseInsensitiveCollision = _entries.Keys.FirstOrDefault(
-            existing => string.Equals(existing.Value, key.Value, StringComparison.OrdinalIgnoreCase)
-                        && !string.Equals(existing.Value, key.Value, StringComparison.Ordinal));
-
-        if (caseInsensitiveCollision is not null)
+        if (_keysIgnoringCase.TryGetValue(key.Value, out var existing))
         {
             throw new DomainValidationException(
                 EntryKeyRules.CaseInsensitiveCollisionCode,
-                $"Entry key '{key.Value}' collides case-insensitively with '{caseInsensitiveCollision.Value}'.");
+                $"Entry key '{key.Value}' collides case-insensitively with '{existing}'.");
         }
     }
 

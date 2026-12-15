@@ -1,7 +1,9 @@
-// Sorts validation findings into a stable order for deterministic tests and UI lists.
-// Ordering is entry key, then locale, then code, then text position.
 namespace Localizer.Core.Validation;
 
+/// <summary>
+/// Sorts validation findings into a stable order for deterministic tests and UI lists.
+/// Ordering is entry key, then locale, then code, then text position.
+/// </summary>
 public static class ValidationOrdering
 {
     public static IReadOnlyList<ValidationDiagnostic> Sort(IEnumerable<ValidationDiagnostic> diagnostics) =>

@@ -66,10 +66,10 @@ public partial class EntryListViewModel : ViewModelBase
                 existing.LocaleStatuses = localeStatuses;
                 existing.SameSource = sameSource;
 
-                var currentIndex = Entries.IndexOf(existing);
-                if (currentIndex != index && currentIndex >= 0)
+                // Searching the list is linear, so only a row out of place is looked up.
+                if (!ReferenceEquals(Entries[index], existing))
                 {
-                    Entries.Move(currentIndex, index);
+                    Entries.Move(Entries.IndexOf(existing), index);
                 }
             }
             else

@@ -67,6 +67,28 @@ public sealed class FindInSourceTests
     }
 
     [AvaloniaTest]
+    public void SelectNoneAndAll_ReportTheSelectionOnce()
+    {
+        using var window = ReviewWindowHarness.Open(CreateCatalog());
+        window.Press(PhysicalKey.F, RawInputModifiers.Control);
+        var search = window.Dialogs.Searches.Single();
+        search.Term = "save";
+        var reports = new List<string>();
+        search.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(FindInSourceViewModel.MarkText))
+            {
+                reports.Add(search.MarkText);
+            }
+        };
+
+        search.SelectNoneCommand.Execute(null);
+        search.SelectAllCommand.Execute(null);
+
+        Assert.That(reports, Is.EqualTo(new[] { "Mark 0 Stale", "Mark 2 Stale" }));
+    }
+
+    [AvaloniaTest]
     public void SearchWindow_ListsRowsAndItsGoToButtonOpensTheRow()
     {
         using var window = ReviewWindowHarness.Open(CreateCatalog());
