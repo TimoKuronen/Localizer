@@ -4,7 +4,6 @@ using Localizer.Application.UseCases;
 using Localizer.Core.Catalogs;
 using Localizer.Core.Identity;
 using Localizer.Core.Lifecycle;
-using Localizer.Core.Syntax;
 
 namespace Localizer.Application.Tests;
 
@@ -13,9 +12,9 @@ public sealed class RequestTranslationDraftsUseCaseTests
     [Test]
     public async Task RequestDrafts_AsksOnceForIdenticalEntries()
     {
-        var catalog = CreateCatalog();
-        AddEntry(catalog, "a", "Start");
-        AddEntry(catalog, "b", "Start");
+        var catalog = TestCatalogs.Create();
+        TestCatalogs.AddEntry(catalog, "a", "Start");
+        TestCatalogs.AddEntry(catalog, "b", "Start");
         var provider = new FakeDraftProvider(
             new TranslationDraftItemResult { Key = "a", TargetLocale = "es", Text = "Empezar" });
 
@@ -31,10 +30,10 @@ public sealed class RequestTranslationDraftsUseCaseTests
     [Test]
     public async Task RequestDrafts_CopiesAnIdenticalApprovedTranslationAsDraft()
     {
-        var catalog = CreateCatalog();
-        AddEntry(catalog, "a", "Start");
-        AddEntry(catalog, "b", "Start");
-        ApproveText(catalog, "a", "Empezar");
+        var catalog = TestCatalogs.Create();
+        TestCatalogs.AddEntry(catalog, "a", "Start");
+        TestCatalogs.AddEntry(catalog, "b", "Start");
+        TestCatalogs.ApproveText(catalog, "a", "Empezar");
         var provider = new FakeDraftProvider();
 
         var result = await CreateUseCase(provider, new FixedClock(default))
@@ -51,11 +50,11 @@ public sealed class RequestTranslationDraftsUseCaseTests
     [Test]
     public async Task RequestDrafts_GeneratesAgainWhenTheTargetAlreadyHoldsTheApprovedText()
     {
-        var catalog = CreateCatalog();
-        AddEntry(catalog, "a", "Start");
-        AddEntry(catalog, "b", "Start");
-        ApproveText(catalog, "a", "Empezar");
-        ApproveText(catalog, "b", "Empezar");
+        var catalog = TestCatalogs.Create();
+        TestCatalogs.AddEntry(catalog, "a", "Start");
+        TestCatalogs.AddEntry(catalog, "b", "Start");
+        TestCatalogs.ApproveText(catalog, "a", "Empezar");
+        TestCatalogs.ApproveText(catalog, "b", "Empezar");
         Assert.That(
             new InvalidateTranslationUseCase()
                 .Execute(catalog, new InvalidateTranslationRequest { Key = "b", Locale = "es" })
@@ -70,33 +69,13 @@ public sealed class RequestTranslationDraftsUseCaseTests
         Assert.That(StoredText(catalog, "b"), Is.EqualTo("Iniciar"));
     }
 
-    private static void AddEntry(Catalog catalog, string key, string source)
-    {
-        var added = new AddCatalogEntryUseCase().Execute(
-            catalog,
-            new AddCatalogEntryRequest { Key = key, SourceText = source });
-        Assert.That(added.Succeeded, Is.True, added.ErrorMessage);
-    }
-
-    private static void ApproveText(Catalog catalog, string key, string text)
-    {
-        var drafted = new SetTranslationDraftUseCase().Execute(
-            catalog,
-            new SetTranslationDraftRequest { Key = key, Locale = "es", Text = text });
-        Assert.That(drafted.Succeeded, Is.True, drafted.ErrorMessage);
-        var approved = new ApproveTranslationUseCase().Execute(
-            catalog,
-            new ApproveTranslationRequest { Key = key, Locale = "es" });
-        Assert.That(approved.Succeeded, Is.True, approved.ErrorMessage);
-    }
-
     private static string StoredText(Catalog catalog, string key) =>
         catalog.Entries[EntryKey.Create(key)].Translations[Locale.Create("es")].Text;
 
     [Test]
     public async Task RequestDrafts_AppliesModelDraftsWithProvenance()
     {
-        var catalog = CreateCatalog();
+        var catalog = TestCatalogs.Create();
         catalog.SetDraftGuidance("A calm habit app.", "es: habit = habito");
         new AddCatalogEntryUseCase().Execute(catalog, new AddCatalogEntryRequest
         {
@@ -147,7 +126,7 @@ public sealed class RequestTranslationDraftsUseCaseTests
     [Test]
     public async Task RequestDrafts_DoesNotAutoApprove()
     {
-        var catalog = CreateCatalog();
+        var catalog = TestCatalogs.Create();
         new AddCatalogEntryUseCase().Execute(catalog, new AddCatalogEntryRequest
         {
             Key = "ui.start",
@@ -173,7 +152,7 @@ public sealed class RequestTranslationDraftsUseCaseTests
     [Test]
     public async Task RequestDrafts_RejectsUnexpectedAndDuplicateResults()
     {
-        var catalog = CreateCatalog();
+        var catalog = TestCatalogs.Create();
         new AddCatalogEntryUseCase().Execute(catalog, new AddCatalogEntryRequest
         {
             Key = "ui.start",
@@ -200,7 +179,7 @@ public sealed class RequestTranslationDraftsUseCaseTests
     [Test]
     public async Task RequestDrafts_ProviderFailureDoesNotCorruptCatalog()
     {
-        var catalog = CreateCatalog();
+        var catalog = TestCatalogs.Create();
         new AddCatalogEntryUseCase().Execute(catalog, new AddCatalogEntryRequest
         {
             Key = "ui.start",
@@ -221,7 +200,7 @@ public sealed class RequestTranslationDraftsUseCaseTests
     [Test]
     public async Task RequestDrafts_OnlyTargetsMissingAndStale()
     {
-        var catalog = CreateCatalog();
+        var catalog = TestCatalogs.Create();
         new AddCatalogEntryUseCase().Execute(catalog, new AddCatalogEntryRequest
         {
             Key = "ui.missing",
@@ -256,7 +235,7 @@ public sealed class RequestTranslationDraftsUseCaseTests
     [Test]
     public async Task RequestDrafts_AllFilterIncludesApprovedAndDraft()
     {
-        var catalog = CreateCatalog();
+        var catalog = TestCatalogs.Create();
         new AddCatalogEntryUseCase().Execute(catalog, new AddCatalogEntryRequest
         {
             Key = "ui.approved",
@@ -302,7 +281,7 @@ public sealed class RequestTranslationDraftsUseCaseTests
     [Test]
     public async Task RequestDrafts_ForwardsProviderProgress()
     {
-        var catalog = CreateCatalog();
+        var catalog = TestCatalogs.Create();
         new AddCatalogEntryUseCase().Execute(catalog, new AddCatalogEntryRequest
         {
             Key = "ui.start",
@@ -334,7 +313,7 @@ public sealed class RequestTranslationDraftsUseCaseTests
     [Test]
     public async Task RequestDrafts_EmptyQueueReportsNoProgress()
     {
-        var catalog = CreateCatalog();
+        var catalog = TestCatalogs.Create();
         var provider = new FakeDraftProvider();
         var useCase = CreateUseCase(provider, new FixedClock(DateTimeOffset.UnixEpoch));
         var progress = new RecordingProgress();
@@ -350,8 +329,8 @@ public sealed class RequestTranslationDraftsUseCaseTests
     [Test]
     public async Task RequestAsync_LeavesTheCatalogUnchangedUntilApply()
     {
-        var catalog = CreateCatalog();
-        AddEntry(catalog, "a", "Start");
+        var catalog = TestCatalogs.Create();
+        TestCatalogs.AddEntry(catalog, "a", "Start");
         var provider = new FakeDraftProvider(
             new TranslationDraftItemResult { Key = "a", TargetLocale = "es", Text = "Empezar" });
         var useCase = CreateUseCase(provider, new FixedClock(default));
@@ -373,19 +352,6 @@ public sealed class RequestTranslationDraftsUseCaseTests
         ITranslationDraftProvider provider,
         IClock clock) =>
         new(provider, clock, new GetWorkQueueUseCase(), new SetTranslationDraftUseCase());
-
-    private static Catalog CreateCatalog()
-    {
-        var result = new CreateCatalogUseCase().Execute(new CreateCatalogRequest
-        {
-            CatalogId = "demo",
-            SourceLocale = "en",
-            RequiredLocales = ["es"],
-            DefaultSyntaxProfile = MessageSyntaxProfile.Plain
-        });
-        Assert.That(result.Succeeded, Is.True);
-        return result.Value!;
-    }
 
     private sealed class FixedClock(DateTimeOffset utcNow) : IClock
     {

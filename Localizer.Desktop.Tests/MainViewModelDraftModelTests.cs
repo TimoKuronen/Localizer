@@ -26,7 +26,7 @@ public sealed class MainViewModelDraftModelTests
     }
 
     [AvaloniaTest]
-    public void ChooseModel_Automatic_ClearsTheSavedChoice()
+    public void ChooseModelAutomatic_ClearsTheSavedChoice()
     {
         var fixture = new MainViewModelFixture();
         fixture.ModelCatalog.Models = ["qwen3.5:4b"];
@@ -40,7 +40,7 @@ public sealed class MainViewModelDraftModelTests
     }
 
     [AvaloniaTest]
-    public void ChooseModel_Cancelled_KeepsTheSavedChoice()
+    public void ChooseModelCancelled_KeepsTheSavedChoice()
     {
         var fixture = new MainViewModelFixture();
         fixture.ModelCatalog.Models = ["qwen3.5:4b", "mistral:latest"];
@@ -54,7 +54,7 @@ public sealed class MainViewModelDraftModelTests
     }
 
     [AvaloniaTest]
-    public void ChooseModel_FixedByEnvironment_ExplainsInsteadOfPrompting()
+    public void ChooseModelFixedByEnvironment_ExplainsInsteadOfPrompting()
     {
         var fixture = new MainViewModelFixture(environmentModel: "mistral:latest");
 
@@ -69,7 +69,7 @@ public sealed class MainViewModelDraftModelTests
     }
 
     [AvaloniaTest]
-    public void ChooseModel_WhenTheServerCannotBeReached_ReportsTheReason()
+    public void ChooseModelWhenTheServerCannotBeReached_ReportsTheReason()
     {
         var fixture = new MainViewModelFixture();
         fixture.ModelCatalog.FailureMessage = "Could not reach Ollama.";
@@ -85,7 +85,7 @@ public sealed class MainViewModelDraftModelTests
     }
 
     [AvaloniaTest]
-    public void ChooseModel_WithNoInstalledModels_SaysSo()
+    public void ChooseModelWithNoInstalledModels_SaysSo()
     {
         var fixture = new MainViewModelFixture();
 

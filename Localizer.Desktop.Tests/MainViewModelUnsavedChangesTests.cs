@@ -8,7 +8,7 @@ namespace Localizer.Desktop.Tests;
 public sealed class MainViewModelUnsavedChangesTests
 {
     [AvaloniaTest]
-    public void Open_OnACleanCatalog_DoesNotPrompt()
+    public void OpenOnACleanCatalog_DoesNotPrompt()
     {
         var fixture = MainViewModelFixture.Open(CatalogBuilder.WithEntries(["es"], "a"));
         var picksBefore = fixture.Dialogs.OpenPickCount;
@@ -20,7 +20,7 @@ public sealed class MainViewModelUnsavedChangesTests
     }
 
     [AvaloniaTest]
-    public void Open_WithUnsavedChanges_Cancel_KeepsTheCatalogAndSkipsThePicker()
+    public void OpenWithUnsavedChanges_CancelKeepsTheCatalogAndSkipsThePicker()
     {
         var fixture = DirtyOpenCatalog();
         var picksBefore = fixture.Dialogs.OpenPickCount;
@@ -39,7 +39,7 @@ public sealed class MainViewModelUnsavedChangesTests
     }
 
     [AvaloniaTest]
-    public void Open_WithUnsavedChanges_Discard_ContinuesWithoutSaving()
+    public void OpenWithUnsavedChanges_DiscardContinuesWithoutSaving()
     {
         var fixture = DirtyOpenCatalog();
         var picksBefore = fixture.Dialogs.OpenPickCount;
@@ -56,7 +56,7 @@ public sealed class MainViewModelUnsavedChangesTests
     }
 
     [AvaloniaTest]
-    public void Open_WithUnsavedChanges_Save_WritesToTheKnownPathThenContinues()
+    public void OpenWithUnsavedChanges_SaveWritesToTheKnownPathThenContinues()
     {
         var fixture = DirtyOpenCatalog();
         var picksBefore = fixture.Dialogs.OpenPickCount;
@@ -73,7 +73,7 @@ public sealed class MainViewModelUnsavedChangesTests
     }
 
     [AvaloniaTest]
-    public void NewCatalog_WithUnsavedChanges_Cancel_DoesNotAskForANewCatalog()
+    public void NewCatalogWithUnsavedChanges_CancelDoesNotAskForANewCatalog()
     {
         var fixture = DirtyOpenCatalog();
         fixture.Dialogs.UnsavedChoice = UnsavedChangesChoice.Cancel;
@@ -85,7 +85,7 @@ public sealed class MainViewModelUnsavedChangesTests
     }
 
     [AvaloniaTest]
-    public void NewCatalog_WithUnsavedChanges_Discard_AsksForANewCatalog()
+    public void NewCatalogWithUnsavedChanges_DiscardAsksForANewCatalog()
     {
         var fixture = DirtyOpenCatalog();
         fixture.Dialogs.UnsavedChoice = UnsavedChangesChoice.Discard;
@@ -97,7 +97,7 @@ public sealed class MainViewModelUnsavedChangesTests
     }
 
     [AvaloniaTest]
-    public void Save_OnACatalogWithoutAPath_AsksWhereToSaveAndBlocksWhenCancelled()
+    public void SaveOnACatalogWithoutAPath_AsksWhereToSaveAndBlocksWhenCancelled()
     {
         var fixture = NewUnsavedCatalog();
         fixture.Dialogs.UnsavedChoice = UnsavedChangesChoice.Save;
@@ -116,7 +116,7 @@ public sealed class MainViewModelUnsavedChangesTests
     }
 
     [AvaloniaTest]
-    public void Save_OnACatalogWithoutAPath_WritesToThePickedPathThenContinues()
+    public void SaveOnACatalogWithoutAPath_WritesToThePickedPathThenContinues()
     {
         var fixture = NewUnsavedCatalog();
         fixture.Dialogs.UnsavedChoice = UnsavedChangesChoice.Save;
@@ -144,7 +144,7 @@ public sealed class MainViewModelUnsavedChangesTests
     }
 
     [AvaloniaTest]
-    public void ConfirmClose_OnACleanCatalog_AllowsCloseWithoutPrompt()
+    public void ConfirmCloseOnACleanCatalog_AllowsCloseWithoutPrompt()
     {
         var fixture = MainViewModelFixture.Open(CatalogBuilder.WithEntries(["es"], "a"));
 
@@ -158,7 +158,7 @@ public sealed class MainViewModelUnsavedChangesTests
     }
 
     [AvaloniaTest]
-    public void ConfirmClose_WithNoCatalog_AllowsClose()
+    public void ConfirmCloseWithNoCatalog_AllowsClose()
     {
         var fixture = new MainViewModelFixture();
 
@@ -167,7 +167,7 @@ public sealed class MainViewModelUnsavedChangesTests
     }
 
     [AvaloniaTest]
-    public void ConfirmClose_WithUnsavedChanges_FollowsTheChoice()
+    public void ConfirmCloseWithUnsavedChanges_FollowsTheChoice()
     {
         var cancelled = DirtyOpenCatalog();
         cancelled.Dialogs.UnsavedChoice = UnsavedChangesChoice.Cancel;
@@ -197,7 +197,7 @@ public sealed class MainViewModelUnsavedChangesTests
     }
 
     [AvaloniaTest]
-    public void ConfirmClose_DuringAnOperation_BlocksWithAMessage()
+    public void ConfirmCloseDuringAnOperation_BlocksWithAMessage()
     {
         var fixture = DirtyOpenCatalog();
         fixture.Drafts.Gate = new TaskCompletionSource();

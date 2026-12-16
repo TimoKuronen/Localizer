@@ -68,7 +68,7 @@ public sealed class FindAdjacentReviewItemUseCaseTests
     }
 
     [Test]
-    public void ReturnsNullWhenNothingNeedsReview()
+    public void Find_ReturnsNullWhenNothingNeedsReview()
     {
         var catalog = CreateCatalog();
         DraftAndApprove(catalog, "a", "es");
@@ -81,7 +81,7 @@ public sealed class FindAdjacentReviewItemUseCaseTests
     }
 
     [Test]
-    public void VisitsStaleItemsInBothDirections()
+    public void Find_VisitsStaleItemsInBothDirections()
     {
         var catalog = CreateCatalog(("a", "es"), ("c", "es"));
         DraftAndApprove(catalog, "b", "es");
@@ -102,12 +102,7 @@ public sealed class FindAdjacentReviewItemUseCaseTests
 
     private static Catalog CreateCatalog(params (string Key, string Locale)[] drafts)
     {
-        var catalog = new CreateCatalogUseCase().Execute(new CreateCatalogRequest
-        {
-            CatalogId = "catalog",
-            SourceLocale = "en",
-            RequiredLocales = ["es", "fr"]
-        }).Value!;
+        var catalog = TestCatalogs.Create(["es", "fr"]);
 
         foreach (var (key, locale) in drafts)
         {
@@ -120,25 +115,16 @@ public sealed class FindAdjacentReviewItemUseCaseTests
     private static void DraftAndApprove(Catalog catalog, string key, string locale)
     {
         Draft(catalog, key, locale);
-        var result = new ApproveTranslationUseCase().Execute(
-            catalog,
-            new ApproveTranslationRequest { Key = key, Locale = locale });
-        Assert.That(result.Succeeded, Is.True, result.ErrorMessage);
+        TestCatalogs.Approve(catalog, key, locale);
     }
 
     private static void Draft(Catalog catalog, string key, string locale)
     {
         if (!catalog.Entries.Keys.Any(existing => existing.Value == key))
         {
-            var added = new AddCatalogEntryUseCase().Execute(
-                catalog,
-                new AddCatalogEntryRequest { Key = key, SourceText = $"Source {key}" });
-            Assert.That(added.Succeeded, Is.True, added.ErrorMessage);
+            TestCatalogs.AddEntry(catalog, key, $"Source {key}");
         }
 
-        var drafted = new SetTranslationDraftUseCase().Execute(
-            catalog,
-            new SetTranslationDraftRequest { Key = key, Locale = locale, Text = $"Text {key} {locale}" });
-        Assert.That(drafted.Succeeded, Is.True, drafted.ErrorMessage);
+        TestCatalogs.SetDraft(catalog, key, $"Text {key} {locale}", locale);
     }
 }

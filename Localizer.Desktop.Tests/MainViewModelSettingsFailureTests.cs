@@ -20,7 +20,7 @@ public sealed class MainViewModelSettingsFailureTests
     };
 
     [AvaloniaTest]
-    public void OpenCatalog_UnreadableProjectFolders_OpensWithoutAFolderAndExplains()
+    public void OpenCatalogUnreadableProjectFolders_OpensWithoutAFolderAndExplains()
     {
         var fixture = MainViewModelFixture.Open(CatalogBuilder.WithEntries(["es"], "a"), Binding);
         Assert.That(fixture.ViewModel.Exchange.HasProjectFolder, Is.True);
@@ -39,7 +39,7 @@ public sealed class MainViewModelSettingsFailureTests
     }
 
     [AvaloniaTest]
-    public void NewCatalog_UnreadableProjectFolders_CreatesTheCatalogAndExplains()
+    public void NewCatalogUnreadableProjectFolders_CreatesTheCatalogAndExplains()
     {
         var fixture = new MainViewModelFixture();
         fixture.ProjectSettings.FailureMessage = Failure;
@@ -62,7 +62,7 @@ public sealed class MainViewModelSettingsFailureTests
     }
 
     [AvaloniaTest]
-    public void SetProjectFolder_UnwritableSettings_ExplainsAndKeepsThePreviousState()
+    public void SetProjectFolderUnwritableSettings_ExplainsAndKeepsThePreviousState()
     {
         var fixture = MainViewModelFixture.Open(CatalogBuilder.WithEntries(["es"], "a"));
         fixture.ProjectSettings.FailureMessage = Failure;
@@ -80,7 +80,7 @@ public sealed class MainViewModelSettingsFailureTests
     }
 
     [AvaloniaTest]
-    public void ChooseModel_UnreadableChoice_ExplainsAndLetsTheUserChooseAgain()
+    public void ChooseModelUnreadableChoice_ExplainsAndLetsTheUserChooseAgain()
     {
         var fixture = new MainViewModelFixture();
         fixture.ModelCatalog.Models = ["mistral:latest"];
@@ -98,7 +98,7 @@ public sealed class MainViewModelSettingsFailureTests
     }
 
     [AvaloniaTest]
-    public void ChooseModel_UnwritableChoice_Explains()
+    public void ChooseModelUnwritableChoice_Explains()
     {
         var fixture = new MainViewModelFixture();
         fixture.ModelCatalog.Models = ["mistral:latest"];

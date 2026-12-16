@@ -13,7 +13,7 @@ public sealed class CatalogJsonMapperTests
     private readonly CatalogJsonMapper _mapper = new();
 
     [Test]
-    public void ToDocument_ToDomain_RoundTripsSupportedFields()
+    public void ToDocumentToDomain_RoundTripsSupportedFields()
     {
         var original = CatalogTestData.CreateSampleCatalog();
         var document = _mapper.ToDocument(original);
@@ -62,12 +62,7 @@ public sealed class CatalogJsonMapperTests
     [Test]
     public void ToDocument_OrdersEntriesAndLocalesDeterministically()
     {
-        var catalog = new Catalog(
-            1,
-            CatalogId.Create("ordering-test"),
-            Locale.Create("en"),
-            [Locale.Create("fi"), Locale.Create("es")],
-            MessageSyntaxProfile.Composite);
+        var catalog = TestCatalogs.Create("ordering-test", ["fi", "es"]);
 
         catalog.AddEntry(CreateEntry("z_last", "Z"));
         catalog.AddEntry(CreateEntry("a_first", "A"));
@@ -78,14 +73,9 @@ public sealed class CatalogJsonMapperTests
     }
 
     [Test]
-    public void ToDocument_ToDomain_PreservesNonAsciiText()
+    public void ToDocumentToDomain_PreservesNonAsciiText()
     {
-        var catalog = new Catalog(
-            1,
-            CatalogId.Create("unicode-test"),
-            Locale.Create("en"),
-            [Locale.Create("fi")],
-            MessageSyntaxProfile.Plain);
+        var catalog = TestCatalogs.Create("unicode-test", ["fi"], MessageSyntaxProfile.Plain);
 
         var fingerprint = Fingerprint.Create("placeholder");
         catalog.AddEntry(new CatalogEntry

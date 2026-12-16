@@ -69,18 +69,10 @@ public sealed class SourceSearchUseCaseTests
 
     private static Catalog CreateCatalog(params (string Key, string Source)[] entries)
     {
-        var catalog = new CreateCatalogUseCase().Execute(new CreateCatalogRequest
-        {
-            CatalogId = "catalog",
-            SourceLocale = "en",
-            RequiredLocales = ["es"]
-        }).Value!;
+        var catalog = TestCatalogs.Create();
         foreach (var (key, source) in entries)
         {
-            var added = new AddCatalogEntryUseCase().Execute(
-                catalog,
-                new AddCatalogEntryRequest { Key = key, SourceText = source });
-            Assert.That(added.Succeeded, Is.True, added.ErrorMessage);
+            TestCatalogs.AddEntry(catalog, key, source);
         }
 
         return catalog;

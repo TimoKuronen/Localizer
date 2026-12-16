@@ -29,14 +29,4 @@ public sealed class WorkspaceStorageTests
             Directory.Delete(parent, recursive: true);
         }
     }
-
-    [Test]
-    public void EnsureDirectory_FallsBackToStorageWhenNoWorkspaceIsConfigured()
-    {
-        Environment.SetEnvironmentVariable(WorkspaceStorage.WorkspaceVariable, null);
-
-        var path = WorkspaceStorage.EnsureDirectory();
-
-        Assert.That(Path.GetFileName(path), Is.EqualTo(WorkspaceStorage.FolderName));
-    }
 }

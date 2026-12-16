@@ -3,7 +3,6 @@ using Localizer.Application.Export;
 using Localizer.Core.Catalogs;
 using Localizer.Core.Identity;
 using Localizer.Core.Lifecycle;
-using Localizer.Core.Syntax;
 using Localizer.Infrastructure.Export;
 
 namespace Localizer.Infrastructure.Tests.Export;
@@ -62,12 +61,7 @@ public sealed class CompactLocaleJsonExporterTests
 
     private static Catalog CreateExportableCatalog()
     {
-        var catalog = new Catalog(
-            1,
-            CatalogId.Create("runner-game"),
-            Locale.Create("en"),
-            [Locale.Create("es"), Locale.Create("fi")],
-            MessageSyntaxProfile.Composite);
+        var catalog = TestCatalogs.Create("runner-game", ["es", "fi"]);
 
         AddApprovedEntry(catalog, "score_label", "Score: {0}", "es", "Puntos: {0}");
         AddApprovedEntry(catalog, "menu_start_button", "Start", "es", "Empezar");

@@ -86,7 +86,7 @@ Required collection of uniquely keyed entries. Persistence and export use ordina
 
 Required stable string identifier. Keys are independent of source wording. Keys allow ASCII letters, digits, underscore, hyphen, and period.
 
-Key policy: case-sensitive storage with a case-insensitive collision diagnostic. This prevents ambiguous use on consumers with different key rules.
+Key policy: case-sensitive storage, and a key that differs from an existing key only in case is rejected. This prevents ambiguous use on consumers with different key rules.
 
 ### `category`
 
@@ -185,12 +185,12 @@ Canonical input includes:
 
 - fingerprint contract version;
 - source locale;
-- exact source text;
+- source text;
 - effective syntax profile;
 - context and developer notes;
 - wording constraints.
 
-Map keys are sorted ordinally. Before hashing, normalize newlines by converting `\r\n` and `\r` to `\n`. Operational metadata and translations are excluded.
+Map keys are sorted ordinally. Before hashing, normalize newlines by converting `\r\n` and `\r` to `\n`. Source text and developer notes are written as sections that end with a newline, so a value and the same value with one more trailing newline produce the same canonical input. Context values and terms are written line by line and keep their trailing newlines. Operational metadata and translations are excluded.
 
 A change to canonicalization requires a new fingerprint contract version.
 

@@ -13,14 +13,14 @@ public sealed class MatchingTranslationsUseCaseTests
     [Test]
     public void Find_ListsRepeatsThatNeedApprovalAndFlagsDifferences()
     {
-        var catalog = CreateCatalog();
+        var catalog = TestCatalogs.Create();
         Add(catalog, "a", "Open");
         Add(catalog, "b", "Open");
         Add(catalog, "c", "Open", notes: "Adjective on a shop sign.");
         Add(catalog, "d", "Open");
         Add(catalog, "e", "open");
-        Approve(catalog, "a", "Abrir");
-        Approve(catalog, "d", "Abre");
+        TestCatalogs.ApproveText(catalog, "a", "Abrir");
+        TestCatalogs.ApproveText(catalog, "d", "Abre");
 
         var matches = _find.Execute(catalog, "a", "es");
 
@@ -36,12 +36,12 @@ public sealed class MatchingTranslationsUseCaseTests
     [Test]
     public void Approve_CopiesTextToTargetsAndKeepsOtherApprovedText()
     {
-        var catalog = CreateCatalog();
+        var catalog = TestCatalogs.Create();
         Add(catalog, "a", "Open");
         Add(catalog, "b", "Open");
         Add(catalog, "c", "Open");
-        Approve(catalog, "a", "Abrir");
-        Approve(catalog, "c", "Abre");
+        TestCatalogs.ApproveText(catalog, "a", "Abrir");
+        TestCatalogs.ApproveText(catalog, "c", "Abre");
 
         var result = Execute(catalog, "b", "c");
 
@@ -59,10 +59,10 @@ public sealed class MatchingTranslationsUseCaseTests
     [Test]
     public void Approve_LeavesATargetThatFailsValidationUnchanged()
     {
-        var catalog = CreateCatalog();
+        var catalog = TestCatalogs.Create();
         Add(catalog, "a", "Open");
         Add(catalog, "b", "Open", maxGraphemes: 2);
-        Approve(catalog, "a", "Abrir");
+        TestCatalogs.ApproveText(catalog, "a", "Abrir");
 
         var result = Execute(catalog, "b");
 
@@ -74,7 +74,7 @@ public sealed class MatchingTranslationsUseCaseTests
     [Test]
     public void Approve_RequiresAnApprovedSource()
     {
-        var catalog = CreateCatalog();
+        var catalog = TestCatalogs.Create();
         Add(catalog, "a", "Open");
         Add(catalog, "b", "Open");
 
@@ -97,14 +97,6 @@ public sealed class MatchingTranslationsUseCaseTests
     private static string Text(Catalog catalog, string key) =>
         catalog.Entries[EntryKey.Create(key)].Translations[Locale.Create("es")].Text;
 
-    private static Catalog CreateCatalog() =>
-        new CreateCatalogUseCase().Execute(new CreateCatalogRequest
-        {
-            CatalogId = "catalog",
-            SourceLocale = "en",
-            RequiredLocales = ["es"]
-        }).Value!;
-
     private static void Add(Catalog catalog, string key, string source, string? notes = null, int? maxGraphemes = null)
     {
         var added = new AddCatalogEntryUseCase().Execute(
@@ -118,15 +110,4 @@ public sealed class MatchingTranslationsUseCaseTests
         }
     }
 
-    private static void Approve(Catalog catalog, string key, string text)
-    {
-        var drafted = new SetTranslationDraftUseCase().Execute(
-            catalog,
-            new SetTranslationDraftRequest { Key = key, Locale = "es", Text = text });
-        Assert.That(drafted.Succeeded, Is.True, drafted.ErrorMessage);
-        var approved = new ApproveTranslationUseCase().Execute(
-            catalog,
-            new ApproveTranslationRequest { Key = key, Locale = "es" });
-        Assert.That(approved.Succeeded, Is.True, approved.ErrorMessage);
-    }
 }

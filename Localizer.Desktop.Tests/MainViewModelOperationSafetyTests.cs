@@ -12,7 +12,7 @@ namespace Localizer.Desktop.Tests;
 public sealed class MainViewModelOperationSafetyTests
 {
     [AvaloniaTest]
-    public void NewCatalog_DuringDrafting_IsRefusedAndKeepsTheOpenCatalog()
+    public void NewCatalogDuringDrafting_IsRefusedAndKeepsTheOpenCatalog()
     {
         var fixture = StartGatedDrafting(CatalogBuilder.WithEntries(["es"], "a"));
         fixture.Dialogs.CreateResult = NewCatalogRequest();
@@ -31,7 +31,7 @@ public sealed class MainViewModelOperationSafetyTests
     }
 
     [AvaloniaTest]
-    public void OpenCatalog_DuringDrafting_IsRefusedWithoutAskingForAFile()
+    public void OpenCatalogDuringDrafting_IsRefusedWithoutAskingForAFile()
     {
         var fixture = StartGatedDrafting(CatalogBuilder.WithEntries(["es"], "a"));
         var picksBefore = fixture.Dialogs.OpenPickCount;
@@ -49,7 +49,7 @@ public sealed class MainViewModelOperationSafetyTests
     }
 
     [AvaloniaTest]
-    public void ConfirmClose_DuringAnOperationOnACleanCatalog_IsRefused()
+    public void ConfirmCloseDuringAnOperationOnACleanCatalog_IsRefused()
     {
         var fixture = StartGatedDrafting(CatalogBuilder.WithEntries(["es"], "a"));
 
@@ -146,7 +146,7 @@ public sealed class MainViewModelOperationSafetyTests
     }
 
     [AvaloniaTest]
-    public void ClearingATranslation_OfAnEntryThatAllowsEmptyText_StoresEmptyText()
+    public void ClearingATranslationOfAnEntryThatAllowsEmptyText_StoresEmptyText()
     {
         var catalog = CatalogBuilder.Create(["es"]);
         Assert.That(
@@ -166,7 +166,7 @@ public sealed class MainViewModelOperationSafetyTests
     }
 
     [AvaloniaTest]
-    public void DraftAll_WithApprovedTranslations_AsksAndNamesTheCount()
+    public void DraftAllWithApprovedTranslations_AsksAndNamesTheCount()
     {
         var fixture = OpenWithApproved();
         fixture.Dialogs.ConfirmAnswer = false;
@@ -184,7 +184,7 @@ public sealed class MainViewModelOperationSafetyTests
     }
 
     [AvaloniaTest]
-    public void DraftAll_WhenConfirmed_ReplacesTheApprovedText()
+    public void DraftAllWhenConfirmed_ReplacesTheApprovedText()
     {
         var fixture = OpenWithApproved();
         fixture.Dialogs.ConfirmAnswer = true;
@@ -196,7 +196,7 @@ public sealed class MainViewModelOperationSafetyTests
     }
 
     [AvaloniaTest]
-    public void DraftAll_WithoutApprovedTranslations_DoesNotAsk()
+    public void DraftAllWithoutApprovedTranslations_DoesNotAsk()
     {
         var fixture = MainViewModelFixture.Open(CatalogBuilder.WithEntries(["es"], "a"));
 
@@ -207,7 +207,7 @@ public sealed class MainViewModelOperationSafetyTests
     }
 
     [AvaloniaTest]
-    public void RemoveEntry_WithTranslations_AsksAndKeepsTheEntryOnNo()
+    public void RemoveEntryWithTranslations_AsksAndKeepsTheEntryOnNo()
     {
         var catalog = CatalogBuilder.WithEntries(["es"], "a");
         CatalogBuilder.AddDraft(catalog, "a", "es", "Hola");
@@ -225,7 +225,7 @@ public sealed class MainViewModelOperationSafetyTests
     }
 
     [AvaloniaTest]
-    public void RemoveEntry_WithTranslations_RemovesOnYes()
+    public void RemoveEntryWithTranslations_RemovesOnYes()
     {
         var catalog = CatalogBuilder.WithEntries(["es"], "a");
         CatalogBuilder.AddDraft(catalog, "a", "es", "Hola");
@@ -239,7 +239,7 @@ public sealed class MainViewModelOperationSafetyTests
     }
 
     [AvaloniaTest]
-    public void RemoveEntry_WithoutTranslations_DoesNotAsk()
+    public void RemoveEntryWithoutTranslations_DoesNotAsk()
     {
         var catalog = CatalogBuilder.WithEntries(["es"], "a");
         var fixture = MainViewModelFixture.Open(catalog);
@@ -251,7 +251,7 @@ public sealed class MainViewModelOperationSafetyTests
     }
 
     [AvaloniaTest]
-    public void SelectionChange_ThatThrows_IsShownAsAMessage()
+    public void SelectionChangeThatThrows_IsShownAsAMessage()
     {
         var fixture = MainViewModelFixture.Open(CatalogBuilder.WithEntries(["es"], "a", "b"));
         fixture.ViewModel.Document.Editor.Translations.Clear();

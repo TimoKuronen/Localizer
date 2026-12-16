@@ -1,8 +1,6 @@
 using Localizer.Application.Export;
 using Localizer.Application.Persistence;
 using Localizer.Application.UseCases;
-using Localizer.Core.Catalogs;
-using Localizer.Core.Identity;
 using Localizer.Core.Syntax;
 using Localizer.Infrastructure.Export;
 using Localizer.Infrastructure.Import;
@@ -98,14 +96,9 @@ public sealed class SourceStringsJsonReaderTests
     }
 
     [Test]
-    public async Task Import_ThenRepeat_IsUnchangedAndExportsApprovedRuntimeJson()
+    public async Task ImportThenRepeat_IsUnchangedAndExportsApprovedRuntimeJson()
     {
-        var catalog = new Catalog(
-            schemaVersion: 1,
-            catalogId: CatalogId.Create("sample-app"),
-            sourceLocale: Locale.Create("en"),
-            requiredLocales: [Locale.Create("fi")],
-            defaultSyntaxProfile: MessageSyntaxProfile.Plain);
+        var catalog = TestCatalogs.Create("sample-app", ["fi"], MessageSyntaxProfile.Plain);
         var import = new ImportSourceStringsUseCase(new SourceStringsJsonReader(), new MergeSourceStringsUseCase());
         var fixture = GetFixturePath("source-strings-sample.json");
 
@@ -144,12 +137,7 @@ public sealed class SourceStringsJsonReaderTests
     [Test]
     public async Task Import_ReportsReaderFailureAsOutcomeWithoutChangingCatalog()
     {
-        var catalog = new Catalog(
-            schemaVersion: 1,
-            catalogId: CatalogId.Create("sample-app"),
-            sourceLocale: Locale.Create("en"),
-            requiredLocales: [Locale.Create("fi")],
-            defaultSyntaxProfile: MessageSyntaxProfile.Plain);
+        var catalog = TestCatalogs.Create("sample-app", ["fi"], MessageSyntaxProfile.Plain);
         var path = await WriteAsync("not json");
 
         var outcome = await new ImportSourceStringsUseCase(new SourceStringsJsonReader(), new MergeSourceStringsUseCase())

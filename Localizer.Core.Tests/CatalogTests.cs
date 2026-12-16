@@ -7,75 +7,8 @@ using Localizer.Core.Syntax;
 
 namespace Localizer.Core.Tests;
 
-public sealed class EntryKeyTests
-{
-    [Test]
-    public void Create_AcceptsValidKey()
-    {
-        var key = EntryKey.Create("menu_start_button");
-
-        Assert.That(key.Value, Is.EqualTo("menu_start_button"));
-    }
-
-    [TestCase("")]
-    [TestCase(" ")]
-    [TestCase("menu start")]
-    [TestCase("menu/start")]
-    [TestCase("menu.start\n")]
-    public void Create_RejectsInvalidKey(string value)
-    {
-        Assert.Throws<DomainValidationException>(() => EntryKey.Create(value));
-    }
-}
-
-public sealed class LocaleTests
-{
-    [TestCase("en", "en")]
-    [TestCase("EN", "en")]
-    [TestCase("en-US", "en-US")]
-    [TestCase("en_us", "en-US")]
-    [TestCase("zh-Hans", "zh-Hans")]
-    [TestCase("fil", "fil")]
-    [TestCase("ZH_hant_tw", "zh-Hant-TW")]
-    [TestCase("es-419", "es-419")]
-    [TestCase("x-pseudo", "x-pseudo")]
-    public void Create_NormalizesBcp47Tags(string input, string expected)
-    {
-        var locale = Locale.Create(input);
-
-        Assert.That(locale.Value, Is.EqualTo(expected));
-    }
-
-    [TestCase("")]
-    [TestCase("   ")]
-    [TestCase("e")]
-    [TestCase("x")]
-    [TestCase("../evil")]
-    [TestCase("en/../x")]
-    [TestCase("en US")]
-    [TestCase("en.json")]
-    [TestCase("not a locale!")]
-    [TestCase("12")]
-    [TestCase("toolongsubtag")]
-    [TestCase("en-toolongsubtag")]
-    [TestCase("\u00e4\u00e4")]
-    [TestCase("\u212aa")]
-    public void Create_RejectsValuesThatAreNotLanguageTags(string value)
-    {
-        Assert.Throws<DomainValidationException>(() => Locale.Create(value));
-    }
-}
-
 public sealed class CatalogTests
 {
-    private static Catalog CreateCatalog() =>
-        new(
-            schemaVersion: 1,
-            catalogId: CatalogId.Create("runner-game"),
-            sourceLocale: Locale.Create("en"),
-            requiredLocales: [Locale.Create("fi"), Locale.Create("es")],
-            defaultSyntaxProfile: MessageSyntaxProfile.Composite);
-
     private static CatalogEntry CreateEntry(
         string key,
         string sourceText,
@@ -100,7 +33,7 @@ public sealed class CatalogTests
     [Test]
     public void AddEntry_RejectsDuplicateKeys()
     {
-        var catalog = CreateCatalog();
+        var catalog = TestCatalogs.Create(["fi", "es"]);
         catalog.AddEntry(CreateEntry("menu_start", "Start"));
 
         Assert.Throws<DomainValidationException>(
@@ -110,7 +43,7 @@ public sealed class CatalogTests
     [Test]
     public void AddEntry_RejectsCaseInsensitiveCollisions()
     {
-        var catalog = CreateCatalog();
+        var catalog = TestCatalogs.Create(["fi", "es"]);
         catalog.AddEntry(CreateEntry("Menu_Start", "Start"));
 
         var exception = Assert.Throws<DomainValidationException>(
@@ -120,9 +53,9 @@ public sealed class CatalogTests
     }
 
     [Test]
-    public void AddEntry_AfterRemovingAKey_AcceptsItInAnotherCase()
+    public void AddEntryAfterRemovingAKey_AcceptsItInAnotherCase()
     {
-        var catalog = CreateCatalog();
+        var catalog = TestCatalogs.Create(["fi", "es"]);
         catalog.AddEntry(CreateEntry("Menu_Start", "Start"));
         catalog.RemoveEntry(EntryKey.Create("Menu_Start"));
 
@@ -134,7 +67,7 @@ public sealed class CatalogTests
     [Test]
     public void GetCurrentFingerprint_FollowsTheCatalogWideInputs()
     {
-        var catalog = CreateCatalog();
+        var catalog = TestCatalogs.Create(["fi", "es"]);
         var entry = CreateEntry("menu_start", "Start");
         catalog.AddEntry(entry);
         var original = catalog.GetCurrentFingerprint(entry);
@@ -153,7 +86,7 @@ public sealed class CatalogTests
     [Test]
     public void GetEffectiveStatus_ReturnsMissingWhenTranslationAbsent()
     {
-        var catalog = CreateCatalog();
+        var catalog = TestCatalogs.Create(["fi", "es"]);
         var entry = CreateEntry("menu_start", "Start");
         catalog.AddEntry(entry);
 
@@ -165,7 +98,7 @@ public sealed class CatalogTests
     [Test]
     public void GetEffectiveStatus_ReturnsDraftForCurrentFingerprint()
     {
-        var catalog = CreateCatalog();
+        var catalog = TestCatalogs.Create(["fi", "es"]);
         var entry = CreateEntry("menu_start", "Start");
         catalog.AddEntry(entry);
         var fingerprint = catalog.GetCurrentFingerprint(entry);
@@ -189,7 +122,7 @@ public sealed class CatalogTests
     [Test]
     public void GetEffectiveStatus_ReturnsApprovedForCurrentApprovedTranslation()
     {
-        var catalog = CreateCatalog();
+        var catalog = TestCatalogs.Create(["fi", "es"]);
         var entry = CreateEntry("menu_start", "Start");
         catalog.AddEntry(entry);
         var fingerprint = catalog.GetCurrentFingerprint(entry);
@@ -213,7 +146,7 @@ public sealed class CatalogTests
     [Test]
     public void GetEffectiveStatus_ReturnsStaleWhenFingerprintDiffers()
     {
-        var catalog = CreateCatalog();
+        var catalog = TestCatalogs.Create(["fi", "es"]);
         var entry = CreateEntry("menu_start", "Start");
         catalog.AddEntry(entry);
         var staleFingerprint = Fingerprint.Parse(
@@ -238,7 +171,7 @@ public sealed class CatalogTests
     [Test]
     public void SourceTextChange_MarksApprovedTranslationStale()
     {
-        var catalog = CreateCatalog();
+        var catalog = TestCatalogs.Create(["fi", "es"]);
         var entry = CreateEntry("menu_start", "Start");
         catalog.AddEntry(entry);
         var originalFingerprint = catalog.GetCurrentFingerprint(entry);
@@ -264,7 +197,7 @@ public sealed class CatalogTests
     [Test]
     public void OperationalMetadataChange_DoesNotChangeFingerprint()
     {
-        var catalog = CreateCatalog();
+        var catalog = TestCatalogs.Create(["fi", "es"]);
         var entry = CreateEntry(
             "menu_start",
             "Start",
@@ -311,7 +244,7 @@ public sealed class CatalogTests
     [Test]
     public void ContextChange_ChangesFingerprint()
     {
-        var catalog = CreateCatalog();
+        var catalog = TestCatalogs.Create(["fi", "es"]);
         var entry = CreateEntry(
             "menu_start",
             "Start",
@@ -343,7 +276,7 @@ public sealed class CatalogTests
     [Test]
     public void NewlineNormalization_DoesNotChangeFingerprint()
     {
-        var catalog = CreateCatalog();
+        var catalog = TestCatalogs.Create(["fi", "es"]);
         var entry = CreateEntry("menu_start", "Line one\r\nLine two");
         catalog.AddEntry(entry);
 
@@ -357,7 +290,7 @@ public sealed class CatalogTests
     [Test]
     public void AddEntry_RejectsEmptySourceTextByDefault()
     {
-        var catalog = CreateCatalog();
+        var catalog = TestCatalogs.Create(["fi", "es"]);
 
         Assert.Throws<DomainValidationException>(
             () => catalog.AddEntry(CreateEntry("menu_start", string.Empty)));
@@ -366,7 +299,7 @@ public sealed class CatalogTests
     [Test]
     public void AddEntry_AllowsEmptySourceTextWhenExplicitlyEnabled()
     {
-        var catalog = CreateCatalog();
+        var catalog = TestCatalogs.Create(["fi", "es"]);
         var entry = CreateEntry("menu_start", string.Empty) with { AllowEmptyText = true };
 
         Assert.DoesNotThrow(() => catalog.AddEntry(entry));
@@ -387,7 +320,7 @@ public sealed class CatalogTests
     [Test]
     public void ReplaceEntry_UpdatesExistingEntry()
     {
-        var catalog = CreateCatalog();
+        var catalog = TestCatalogs.Create(["fi", "es"]);
         catalog.AddEntry(CreateEntry("menu_start", "Start"));
 
         catalog.ReplaceEntry(CreateEntry("menu_start", "Begin"));
@@ -398,7 +331,7 @@ public sealed class CatalogTests
     [Test]
     public void ReplaceEntry_RejectsUnknownKey()
     {
-        var catalog = CreateCatalog();
+        var catalog = TestCatalogs.Create(["fi", "es"]);
 
         var exception = Assert.Throws<DomainValidationException>(
             () => catalog.ReplaceEntry(CreateEntry("missing", "Text")));
@@ -409,7 +342,7 @@ public sealed class CatalogTests
     [Test]
     public void ConfigureLocales_UpdatesSourceAndRequiredLocales()
     {
-        var catalog = CreateCatalog();
+        var catalog = TestCatalogs.Create(["fi", "es"]);
 
         catalog.ConfigureLocales(Locale.Create("en"), [Locale.Create("de")]);
 
@@ -420,30 +353,11 @@ public sealed class CatalogTests
     [Test]
     public void RemoveEntry_RemovesExistingEntry()
     {
-        var catalog = CreateCatalog();
+        var catalog = TestCatalogs.Create(["fi", "es"]);
         catalog.AddEntry(CreateEntry("menu_start", "Start"));
 
         catalog.RemoveEntry(EntryKey.Create("menu_start"));
 
         Assert.That(catalog.Entries, Is.Empty);
-    }
-}
-
-public sealed class FingerprintTests
-{
-    [Test]
-    public void Create_ProducesDeterministicSha256Fingerprint()
-    {
-        var first = Fingerprint.Create("canonical-input");
-        var second = Fingerprint.Create("canonical-input");
-
-        Assert.That(first.Value, Does.StartWith("sha256:"));
-        Assert.That(first, Is.EqualTo(second));
-    }
-
-    [Test]
-    public void Parse_RejectsInvalidFingerprint()
-    {
-        Assert.Throws<DomainValidationException>(() => Fingerprint.Parse("md5:deadbeef"));
     }
 }

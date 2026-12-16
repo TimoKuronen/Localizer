@@ -6,7 +6,7 @@ namespace Localizer.Desktop.Tests;
 public sealed class TranslationEditViewModelTests
 {
     [Test]
-    public void Draft_WithText_CanApprove()
+    public void DraftWithText_CanApprove()
     {
         var row = new TranslationEditViewModel("es", "Hola", TranslationEffectiveStatus.Draft);
 
@@ -15,7 +15,7 @@ public sealed class TranslationEditViewModelTests
     }
 
     [Test]
-    public void Draft_WithEmptyText_CannotApprove()
+    public void DraftWithEmptyText_CannotApprove()
     {
         var row = new TranslationEditViewModel("es", string.Empty, TranslationEffectiveStatus.Draft);
 
@@ -24,7 +24,7 @@ public sealed class TranslationEditViewModelTests
     }
 
     [Test]
-    public void Approved_Unedited_CannotApproveAgain()
+    public void ApprovedUnedited_CannotApproveAgain()
     {
         var row = new TranslationEditViewModel("es", "Hola", TranslationEffectiveStatus.Approved);
 
@@ -33,7 +33,7 @@ public sealed class TranslationEditViewModelTests
     }
 
     [Test]
-    public void Approved_Edited_CanApprove()
+    public void ApprovedEdited_CanApprove()
     {
         var row = new TranslationEditViewModel("es", "Hola", TranslationEffectiveStatus.Approved);
 
@@ -44,7 +44,7 @@ public sealed class TranslationEditViewModelTests
     }
 
     [Test]
-    public void Approved_EditedBackToOriginal_CannotApprove()
+    public void ApprovedEditedBackToOriginal_CannotApprove()
     {
         var row = new TranslationEditViewModel("es", "Hola", TranslationEffectiveStatus.Approved);
 
@@ -66,7 +66,7 @@ public sealed class TranslationEditViewModelTests
     }
 
     [Test]
-    public void Stale_Unedited_CanApproveAndExplainsSourceChange()
+    public void StaleUnedited_CanApproveAndExplainsSourceChange()
     {
         var row = new TranslationEditViewModel("es", "Hola", TranslationEffectiveStatus.Stale);
 
@@ -76,7 +76,7 @@ public sealed class TranslationEditViewModelTests
     }
 
     [Test]
-    public void Stale_Edited_CanApprove()
+    public void StaleEdited_CanApprove()
     {
         var row = new TranslationEditViewModel("es", "Hola", TranslationEffectiveStatus.Stale);
 

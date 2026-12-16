@@ -53,7 +53,7 @@ public sealed class MainViewModelSaveTests
     }
 
     [AvaloniaTest]
-    public void Save_WithNothingToSave_DoesNotWrite()
+    public void SaveWithNothingToSave_DoesNotWrite()
     {
         var fixture = MainViewModelFixture.Open(CatalogBuilder.WithEntries(["es"], "a"));
 
@@ -79,7 +79,7 @@ public sealed class MainViewModelSaveTests
     }
 
     [AvaloniaTest]
-    public void SaveAs_OnNewCatalog_WritesAndClearsDirty()
+    public void SaveAsOnNewCatalog_WritesAndClearsDirty()
     {
         var fixture = new MainViewModelFixture();
         fixture.Dialogs.CreateResult = NewCatalogRequest();
@@ -98,7 +98,7 @@ public sealed class MainViewModelSaveTests
     }
 
     [AvaloniaTest]
-    public void SaveAs_CancelledPicker_KeepsTheCatalogDirty()
+    public void SaveAsCancelledPicker_KeepsTheCatalogDirty()
     {
         var fixture = new MainViewModelFixture();
         fixture.Dialogs.CreateResult = NewCatalogRequest();
