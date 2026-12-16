@@ -15,7 +15,7 @@ public sealed class MergeSourceStringsUseCaseTests
     [Test]
     public void Merge_AddsNewEntriesWithAllSuppliedFields()
     {
-        var catalog = TestCatalogs.CreatePlain();
+        var catalog = TestCatalogs.Create();
 
         var outcome = Merge(catalog, new SourceStringRow
         {
@@ -67,7 +67,7 @@ public sealed class MergeSourceStringsUseCaseTests
     [Test]
     public void Merge_ExplicitSyntaxProfileWinsOverDetection()
     {
-        var catalog = TestCatalogs.CreatePlain();
+        var catalog = TestCatalogs.Create();
 
         Merge(catalog, new SourceStringRow
         {
@@ -133,7 +133,7 @@ public sealed class MergeSourceStringsUseCaseTests
     [Test]
     public void Merge_AbsentOptionalFieldsLeaveExistingValuesUnchanged()
     {
-        var catalog = TestCatalogs.CreatePlain();
+        var catalog = TestCatalogs.Create();
         Merge(catalog, new SourceStringRow
         {
             Key = "ui.start",
@@ -162,7 +162,7 @@ public sealed class MergeSourceStringsUseCaseTests
     [Test]
     public void Merge_ExternalIdsMergePerNamespace()
     {
-        var catalog = TestCatalogs.CreatePlain();
+        var catalog = TestCatalogs.Create();
         Merge(catalog, new SourceStringRow
         {
             Key = "ui.start",
@@ -189,7 +189,7 @@ public sealed class MergeSourceStringsUseCaseTests
     [Test]
     public void Merge_DoesNotRemoveEntriesMissingFromTheFile()
     {
-        var catalog = TestCatalogs.CreatePlain();
+        var catalog = TestCatalogs.Create();
         Merge(catalog, new SourceStringRow { Key = "ui.start", SourceText = "Start" });
 
         Merge(catalog, new SourceStringRow { Key = "ui.quit", SourceText = "Quit" });
@@ -200,7 +200,7 @@ public sealed class MergeSourceStringsUseCaseTests
     [Test]
     public void Merge_RestoresTheCatalogWhenALaterRowFailsValidation()
     {
-        var catalog = TestCatalogs.CreatePlain();
+        var catalog = TestCatalogs.Create();
         Merge(catalog, new SourceStringRow { Key = "ui.start", SourceText = "Start" });
 
         Assert.Throws<DomainValidationException>(() => Merge(
@@ -219,7 +219,7 @@ public sealed class MergeSourceStringsUseCaseTests
     [Test]
     public void Merge_RejectsSourceLocaleMismatch()
     {
-        var catalog = TestCatalogs.CreatePlain();
+        var catalog = TestCatalogs.Create();
 
         var outcome = new MergeSourceStringsUseCase().Execute(catalog, new SourceStringsDocument
         {
@@ -237,7 +237,7 @@ public sealed class MergeSourceStringsUseCaseTests
 
     private static MessageSyntaxProfile? DetectedProfile(string sourceText)
     {
-        var catalog = TestCatalogs.CreatePlain();
+        var catalog = TestCatalogs.Create();
         Merge(catalog, new SourceStringRow { Key = "count.label", SourceText = sourceText });
         return catalog.Entries[EntryKey.Create("count.label")].SyntaxProfileOverride;
     }
@@ -251,7 +251,7 @@ public sealed class MergeSourceStringsUseCaseTests
 
     private static Catalog CatalogWithApprovedSpanish(string key, string source, string translation)
     {
-        var catalog = TestCatalogs.CreatePlain();
+        var catalog = TestCatalogs.Create();
         Merge(catalog, new SourceStringRow { Key = key, SourceText = source });
 
         var entry = catalog.Entries[EntryKey.Create(key)];

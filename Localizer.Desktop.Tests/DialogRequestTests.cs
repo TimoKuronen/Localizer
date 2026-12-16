@@ -28,7 +28,7 @@ public sealed class DialogRequestTests
     }
 
     [Test]
-    public void AddEntry_BlankNotes_AreAbsent()
+    public void AddEntryBlankNotes_AreAbsent()
     {
         var model = new AddEntryViewModel { Key = " menu.play ", SourceText = " Play ", DeveloperNotes = "  " };
 
@@ -59,7 +59,7 @@ public sealed class DialogRequestTests
     }
 
     [Test]
-    public void ProjectFolder_WithoutAFileName_HasNoBinding()
+    public void ProjectFolderWithoutAFileName_HasNoBinding()
     {
         var model = new ProjectFolderViewModel("folder", [], null, null);
 

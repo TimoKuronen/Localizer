@@ -19,11 +19,11 @@ public sealed class FindEntriesNotInSourceUseCaseTests
     }
 
     [Test]
-    public async Task MarksEntriesWithApprovedText()
+    public async Task Execute_MarksEntriesWithApprovedText()
     {
         var catalog = CatalogWith("approved", "drafted", "kept");
-        Draft(catalog, "approved");
-        Draft(catalog, "drafted");
+        TestCatalogs.SetDraft(catalog, "approved", "Texto");
+        TestCatalogs.SetDraft(catalog, "drafted", "Texto");
         Assert.That(
             new ApproveTranslationUseCase()
                 .Execute(catalog, new ApproveTranslationRequest { Key = "approved", Locale = "es" })
@@ -38,7 +38,7 @@ public sealed class FindEntriesNotInSourceUseCaseTests
     }
 
     [Test]
-    public async Task RejectsASourceWithoutKeys()
+    public async Task Execute_RejectsASourceWithoutKeys()
     {
         var result = await Execute(CatalogWith("a"), "en");
 
@@ -46,7 +46,7 @@ public sealed class FindEntriesNotInSourceUseCaseTests
     }
 
     [Test]
-    public async Task RejectsAnotherSourceLocale()
+    public async Task Execute_RejectsAnotherSourceLocale()
     {
         var result = await Execute(CatalogWith("a"), "de", "a");
 
@@ -69,29 +69,13 @@ public sealed class FindEntriesNotInSourceUseCaseTests
 
     private static Catalog CatalogWith(params string[] keys)
     {
-        var catalog = new CreateCatalogUseCase().Execute(new CreateCatalogRequest
-        {
-            CatalogId = "catalog",
-            SourceLocale = "en",
-            RequiredLocales = ["es"]
-        }).Value!;
+        var catalog = TestCatalogs.Create();
         foreach (var key in keys)
         {
-            var added = new AddCatalogEntryUseCase().Execute(
-                catalog,
-                new AddCatalogEntryRequest { Key = key, SourceText = $"Source {key}" });
-            Assert.That(added.Succeeded, Is.True, added.ErrorMessage);
+            TestCatalogs.AddEntry(catalog, key, $"Source {key}");
         }
 
         return catalog;
-    }
-
-    private static void Draft(Catalog catalog, string key)
-    {
-        var drafted = new SetTranslationDraftUseCase().Execute(
-            catalog,
-            new SetTranslationDraftRequest { Key = key, Locale = "es", Text = "Texto" });
-        Assert.That(drafted.Succeeded, Is.True, drafted.ErrorMessage);
     }
 
     private sealed class FixedSourceReader(SourceStringsDocument document) : ISourceStringsReader

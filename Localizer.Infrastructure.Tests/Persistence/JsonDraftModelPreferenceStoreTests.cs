@@ -15,7 +15,7 @@ public sealed class JsonDraftModelPreferenceStoreTests
     }
 
     [Test]
-    public async Task SaveAsync_GetAsync_RoundTripsModelName()
+    public async Task SaveAsyncGetAsync_RoundTripsModelName()
     {
         var store = new JsonDraftModelPreferenceStore(CreateTempSettingsPath());
 

@@ -2,7 +2,6 @@ using Localizer.Core.Catalogs;
 using Localizer.Core.Errors;
 using Localizer.Core.Identity;
 using Localizer.Core.Lifecycle;
-using Localizer.Core.Syntax;
 
 namespace Localizer.Core.Tests;
 
@@ -22,7 +21,7 @@ public sealed class CatalogLifecycleTests
     }
 
     [Test]
-    public void Approve_ValidDraft_BecomesApproved()
+    public void ApproveValidDraft_BecomesApproved()
     {
         var catalog = CreateCatalog();
         catalog.SetDraft(Key, Spanish, "Puntos {0}", Human());
@@ -33,7 +32,7 @@ public sealed class CatalogLifecycleTests
     }
 
     [Test]
-    public void Approve_BlockedByValidation_LeavesTheDraft()
+    public void ApproveBlockedByValidation_LeavesTheDraft()
     {
         var catalog = CreateCatalog();
         catalog.SetDraft(Key, Spanish, "Puntos", Human());
@@ -45,7 +44,7 @@ public sealed class CatalogLifecycleTests
     }
 
     [Test]
-    public void ReplaceEntry_WithAnInvalidApprovedTranslation_IsRefused()
+    public void ReplaceEntryWithAnInvalidApprovedTranslation_IsRefused()
     {
         var catalog = CreateCatalog();
         var entry = catalog.GetEntry(Key);
@@ -70,7 +69,7 @@ public sealed class CatalogLifecycleTests
     }
 
     [Test]
-    public void Invalidate_ThenApproveStale_ReturnsToApproved()
+    public void InvalidateThenApproveStale_ReturnsToApproved()
     {
         var catalog = CreateCatalog();
         catalog.SetDraft(Key, Spanish, "Puntos {0}", Human());
@@ -89,12 +88,7 @@ public sealed class CatalogLifecycleTests
 
     private static Catalog CreateCatalog()
     {
-        var catalog = new Catalog(
-            schemaVersion: 1,
-            catalogId: CatalogId.Create("runner-game"),
-            sourceLocale: Locale.Create("en"),
-            requiredLocales: [Spanish],
-            defaultSyntaxProfile: MessageSyntaxProfile.Composite);
+        var catalog = TestCatalogs.Create(["es"]);
         catalog.AddEntry(new CatalogEntry { Key = Key, SourceText = "Score {0}" });
         return catalog;
     }

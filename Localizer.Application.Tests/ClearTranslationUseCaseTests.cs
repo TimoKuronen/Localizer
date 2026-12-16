@@ -8,7 +8,7 @@ public sealed class ClearTranslationUseCaseTests
     [Test]
     public void Clear_RemovesTheTranslation()
     {
-        var catalog = TestCatalogs.CreatePlain();
+        var catalog = TestCatalogs.Create();
         Add(catalog, "a");
         Draft(catalog, "a", "es", "Hola");
 
@@ -21,9 +21,9 @@ public sealed class ClearTranslationUseCaseTests
     }
 
     [Test]
-    public void Clear_OfAnAbsentTranslation_Succeeds()
+    public void ClearOfAnAbsentTranslation_Succeeds()
     {
-        var catalog = TestCatalogs.CreatePlain();
+        var catalog = TestCatalogs.Create();
         Add(catalog, "a");
 
         var result = new ClearTranslationUseCase().Execute(
@@ -34,9 +34,9 @@ public sealed class ClearTranslationUseCaseTests
     }
 
     [Test]
-    public void Clear_OfAnUnknownEntry_Fails()
+    public void ClearOfAnUnknownEntry_Fails()
     {
-        var catalog = TestCatalogs.CreatePlain();
+        var catalog = TestCatalogs.Create();
 
         var result = new ClearTranslationUseCase().Execute(
             catalog,

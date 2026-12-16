@@ -10,7 +10,7 @@ public sealed class MainViewModelSourceCleanupTests
         """{"schemaVersion":1,"sourceLocale":"en","entries":[{"key":"a","sourceText":"A"}]}""";
 
     [AvaloniaTest]
-    public void RemovesTheTickedEntriesAndMarksTheCatalogDirty()
+    public void SourceCleanup_RemovesTheTickedEntriesAndMarksTheCatalogDirty()
     {
         var fixture = OpenWithSource(SourceWithOnlyA);
         fixture.Dialogs.ChecklistAnswer = _ => ["b"];
@@ -41,7 +41,7 @@ public sealed class MainViewModelSourceCleanupTests
     }
 
     [AvaloniaTest]
-    public void CancellingKeepsEveryEntry()
+    public void SourceCleanup_CancellingKeepsEveryEntry()
     {
         var fixture = OpenWithSource(SourceWithOnlyA);
 
@@ -53,7 +53,7 @@ public sealed class MainViewModelSourceCleanupTests
     }
 
     [AvaloniaTest]
-    public void AMissingProjectFileIsAnErrorRatherThanAPrompt()
+    public void SourceCleanup_AMissingProjectFileIsAnErrorRatherThanAPrompt()
     {
         var binding = new ProjectFolderBinding
         {

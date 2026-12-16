@@ -1,8 +1,6 @@
 using Localizer.Application.UseCases;
-using Localizer.Core.Catalogs;
 using Localizer.Core.Identity;
 using Localizer.Core.Lifecycle;
-using Localizer.Core.Syntax;
 
 namespace Localizer.Application.Tests;
 
@@ -11,7 +9,7 @@ public sealed class InvalidateTranslationUseCaseTests
     [Test]
     public void Invalidate_MarksApprovedTranslationStaleAndPreservesText()
     {
-        var catalog = CreateCatalog();
+        var catalog = TestCatalogs.Create();
         new AddCatalogEntryUseCase().Execute(catalog, new AddCatalogEntryRequest
         {
             Key = "ui.start",
@@ -47,7 +45,7 @@ public sealed class InvalidateTranslationUseCaseTests
     [Test]
     public void Invalidate_FailsWhenMissing()
     {
-        var catalog = CreateCatalog();
+        var catalog = TestCatalogs.Create();
         new AddCatalogEntryUseCase().Execute(catalog, new AddCatalogEntryRequest
         {
             Key = "ui.start",
@@ -67,7 +65,7 @@ public sealed class InvalidateTranslationUseCaseTests
     [Test]
     public void Invalidate_IsNoOpWhenAlreadyStale()
     {
-        var catalog = CreateCatalog();
+        var catalog = TestCatalogs.Create();
         new AddCatalogEntryUseCase().Execute(catalog, new AddCatalogEntryRequest
         {
             Key = "ui.start",
@@ -100,16 +98,4 @@ public sealed class InvalidateTranslationUseCaseTests
             Is.EqualTo(fingerprintBefore));
     }
 
-    private static Catalog CreateCatalog()
-    {
-        var result = new CreateCatalogUseCase().Execute(new CreateCatalogRequest
-        {
-            CatalogId = "demo",
-            SourceLocale = "en",
-            RequiredLocales = ["es"],
-            DefaultSyntaxProfile = MessageSyntaxProfile.Plain
-        });
-        Assert.That(result.Succeeded, Is.True);
-        return result.Value!;
-    }
 }

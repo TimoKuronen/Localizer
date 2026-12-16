@@ -9,7 +9,7 @@ public sealed class InputEncodingTests
     private static readonly byte[] InvalidUtf8 = [0x7B, 0x22, 0xC3, 0x28, 0x22, 0x7D];
 
     [Test]
-    public void Catalog_WithInvalidUtf8_IsRejected()
+    public void CatalogWithInvalidUtf8_IsRejected()
     {
         var path = Write("catalog.json", InvalidUtf8);
 
@@ -19,7 +19,7 @@ public sealed class InputEncodingTests
     }
 
     [Test]
-    public void SourceStrings_WithInvalidUtf8_AreRejected()
+    public void SourceStringsWithInvalidUtf8_AreRejected()
     {
         var path = Write("source.json", InvalidUtf8);
 
@@ -30,7 +30,7 @@ public sealed class InputEncodingTests
     }
 
     [Test]
-    public void Csv_WithInvalidUtf8_IsRejected()
+    public void CsvWithInvalidUtf8_IsRejected()
     {
         var path = Write("strings.csv", [0x4B, 0x65, 0x79, 0x2C, 0xC3, 0x28, 0x0A]);
 
@@ -41,7 +41,7 @@ public sealed class InputEncodingTests
     }
 
     [Test]
-    public void Settings_WithInvalidUtf8_AreReportedAsSettingsFailure()
+    public void SettingsWithInvalidUtf8_AreReportedAsSettingsFailure()
     {
         var path = Write("draft-model.json", InvalidUtf8);
 
@@ -49,7 +49,7 @@ public sealed class InputEncodingTests
     }
 
     [Test]
-    public void Catalog_WithTranslationLocalesThatNormalizeToOneTag_IsRejected()
+    public void CatalogWithTranslationLocalesThatNormalizeToOneTag_IsRejected()
     {
         var path = Write(
             "catalog.json",

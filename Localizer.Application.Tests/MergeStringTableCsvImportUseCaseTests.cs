@@ -10,9 +10,9 @@ public sealed class MergeStringTableCsvImportUseCaseTests
     [TestCase("z.bad", "")]
     [TestCase("z bad", "Text")]
     [TestCase("A.EXISTING", "Text")]
-    public async Task Import_InvalidRow_FailsAndRestoresTheCatalog(string badKey, string badSource)
+    public async Task ImportInvalidRow_FailsAndRestoresTheCatalog(string badKey, string badSource)
     {
-        var catalog = TestCatalogs.CreatePlain();
+        var catalog = TestCatalogs.Create();
         var existing = new CatalogEntry { Key = EntryKey.Create("a.existing"), SourceText = "Before" };
         catalog.AddEntry(existing);
         var reader = new FixedReader(

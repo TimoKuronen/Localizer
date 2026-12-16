@@ -90,7 +90,7 @@ public sealed class MainViewModelSourceStringsWorkflowTests
     }
 
     [AvaloniaTest]
-    public void RuntimeExport_IsBlockedUntilEveryEntryIsApproved_ThenWritesTheLocaleFile()
+    public void RuntimeExportIsBlockedUntilEveryEntryIsApproved_ThenWritesTheLocaleFile()
     {
         var catalog = CatalogBuilder.WithEntries(["es"], "settings.title", "ui.quit");
         CatalogBuilder.AddDraft(catalog, "settings.title", "es", "Ajustes");

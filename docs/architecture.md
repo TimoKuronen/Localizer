@@ -217,7 +217,7 @@ Project-folder bindings and the draft model preference are host settings, stored
 
 ## Versioning
 
-The application version is `major.minor.patch`, declared once in `Directory.Build.props` and shown in the window title. A major version marks a breaking change, a minor version new behavior, and a patch version a correction. A pull request that changes the product raises the version by one step, which continuous integration verifies against the branch type: `feature/` takes a minor or major step and `fix/` a patch step. Documentation, test, workflow, and script changes leave the version unchanged. The application version is independent of the catalog and file format `schemaVersion`.
+The application version is `major.minor.patch`, declared once in `Directory.Build.props` and shown in the window title. A major version marks a breaking change, a minor version new behavior, and a patch version a correction. A pull request that changes the product raises the version by one step, which continuous integration verifies against the branch type: `feature/` takes a minor or major step, `fix/` a patch step, and any other branch one step of either size. Documentation, test, workflow, and script changes leave the version unchanged. The application version is independent of the catalog and file format `schemaVersion`.
 
 ## Compatibility strategy
 
@@ -227,11 +227,20 @@ The utility targets .NET 10.
 
 ## Accepted decisions
 
-- Engine-neutral terminology throughout the core product.
-- File exchange as the primary integration boundary.
-- JSON as the authoritative store.
-- Avalonia desktop app as the host.
-- Explicit human approval.
-- Derived Missing and Stale statuses.
-- Parser-based, profile-aware message validation for `plain` and indexed `composite`.
-- Deterministic, policy-controlled export.
+| Decision | Reason | Alternative | Cost |
+| :--- | :--- | :--- | :--- |
+| Engine-neutral terminology in the core product | Consumers on any runtime read the same contracts | Engine-shaped names and types in Core | Engine formats need an adapter that maps names |
+| File exchange as the integration boundary | Consumers keep their own runtime and release cycle | A shared library or a service | Consumers read and write files instead of calling an API |
+| JSON as the authoritative store | Reviewable diffs and complete round-tripping | A database or CSV | Larger files than a runtime format, loaded whole |
+| Avalonia desktop app as the host | One cross-platform UI over the Application use cases | A command-line or web host | The desktop app is the only host |
+| Explicit human approval | Model output is untrusted input | Approving drafts that pass validation | Every translation needs a reviewer action |
+| Derived Missing and Stale statuses | No contradictory stored states, and approved text survives source edits | A stored stale flag | A fingerprint is computed per entry, cached per entry instance |
+| Translation lifecycle in Core | The rules hold for every host and use case | Rules in use cases or view models | Callers handle domain errors from refused transitions |
+| Parser-based, profile-aware validation | Nested and reordered placeholders need structure | Regular expressions over the text | Each syntax profile has its own parser |
+| Placeholders may reorder, counts must match | Word order differs between languages | Position-exact comparison | A reordering that changes meaning is not detected |
+| SHA-256 over a canonical text input | Equal inputs give equal fingerprints on any platform, and the format is versioned | Hashing the serialized entry or a revision counter | A canonicalization change needs a new contract version, which makes translations Stale |
+| Deterministic, policy-controlled export | Release depends on checks, not on judgment | Exporting whatever exists | Production export is refused while Draft, Stale, Missing or invalid text remains |
+| Temporary file then replace for every write | An interrupted write leaves no partial file | Writing in place, or flushing with a backup copy | No flush before the replace and no backup copy |
+| Damaged input is rejected, not repaired | Repair can cut or merge text without notice | Lenient parsing with warnings | A hand-edited file with one mistake does not load until it is fixed |
+| One file or provider operation at a time | Drafting writes into the open catalog | Cancelling the running operation, or locking per entry | New, open and close wait for the operation to end |
+| Ports passed by constructor, no container or mediator | Each use case names exactly what it needs | A dependency injection container or mediator library | `AppComposition` wires the objects by hand |

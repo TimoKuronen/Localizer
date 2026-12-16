@@ -8,7 +8,7 @@ namespace Localizer.Infrastructure.Tests.Persistence;
 public sealed class JsonProjectFolderSettingsStoreTests
 {
     [Test]
-    public async Task SaveAsync_GetAsync_RoundTripsBinding()
+    public async Task SaveAsyncGetAsync_RoundTripsBinding()
     {
         var path = CreateTempSettingsPath();
         var store = new JsonProjectFolderSettingsStore(path);

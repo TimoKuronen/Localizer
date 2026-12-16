@@ -26,7 +26,7 @@ public sealed class MainViewModelSettingsTests
     }
 
     [AvaloniaTest]
-    public void CatalogSettings_AddingALocale_ShowsItInTheEditorAndMarksDirty()
+    public void CatalogSettingsAddingALocale_ShowsItInTheEditorAndMarksDirty()
     {
         var fixture = MainViewModelFixture.Open(CatalogBuilder.WithEntries(["es"], "a"));
         fixture.Dialogs.SettingsResult = Settings("en", ["es", "fr"], MessageSyntaxProfile.Plain);
@@ -45,7 +45,7 @@ public sealed class MainViewModelSettingsTests
     }
 
     [AvaloniaTest]
-    public void CatalogSettings_ChangingTheSyntaxProfile_StalesApprovedText()
+    public void CatalogSettingsChangingTheSyntaxProfile_StalesApprovedText()
     {
         var catalog = CatalogBuilder.WithEntries(["es"], "a");
         CatalogBuilder.AddDraft(catalog, "a", "es", "Hola");
@@ -59,7 +59,7 @@ public sealed class MainViewModelSettingsTests
     }
 
     [AvaloniaTest]
-    public void CatalogSettings_Unchanged_StaysClean()
+    public void CatalogSettingsUnchanged_StaysClean()
     {
         var fixture = MainViewModelFixture.Open(CatalogBuilder.WithEntries(["es"], "a"));
         fixture.Dialogs.SettingsResult = Settings("en", ["es"], MessageSyntaxProfile.Plain);
@@ -75,7 +75,7 @@ public sealed class MainViewModelSettingsTests
     }
 
     [AvaloniaTest]
-    public void CatalogSettings_Cancelled_ChangesNothing()
+    public void CatalogSettingsCancelled_ChangesNothing()
     {
         var fixture = MainViewModelFixture.Open(CatalogBuilder.WithEntries(["es"], "a"));
         fixture.Dialogs.SettingsResult = null;
@@ -88,7 +88,7 @@ public sealed class MainViewModelSettingsTests
     }
 
     [AvaloniaTest]
-    public void CatalogSettings_Rejected_ReportsTheErrorAndKeepsTheCatalog()
+    public void CatalogSettingsRejected_ReportsTheErrorAndKeepsTheCatalog()
     {
         var fixture = MainViewModelFixture.Open(CatalogBuilder.WithEntries(["es"], "a"));
         fixture.Dialogs.SettingsResult = Settings("en", [], MessageSyntaxProfile.Plain);

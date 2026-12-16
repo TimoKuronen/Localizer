@@ -7,7 +7,7 @@ namespace Localizer.Desktop.Tests;
 public sealed class WindowCloseTests
 {
     [AvaloniaTest]
-    public void Close_OnACleanCatalog_ClosesWithoutPrompt()
+    public void CloseOnACleanCatalog_ClosesWithoutPrompt()
     {
         using var window = ReviewWindowHarness.Open(CatalogBuilder.WithEntries(["es"], "a"));
 
@@ -22,7 +22,7 @@ public sealed class WindowCloseTests
     }
 
     [AvaloniaTest]
-    public void Close_WithUnsavedChanges_Cancel_KeepsTheWindowOpen()
+    public void CloseWithUnsavedChanges_CancelKeepsTheWindowOpen()
     {
         using var window = ReviewWindowHarness.Open(CatalogBuilder.WithEntries(["es"], "a"));
         window.Translation("es").Text = "Hola";
@@ -39,7 +39,7 @@ public sealed class WindowCloseTests
     }
 
     [AvaloniaTest]
-    public void Close_WithUnsavedChanges_Discard_ClosesWithoutSaving()
+    public void CloseWithUnsavedChanges_DiscardClosesWithoutSaving()
     {
         using var window = ReviewWindowHarness.Open(CatalogBuilder.WithEntries(["es"], "a"));
         var before = File.GetLastWriteTimeUtc(window.CatalogPath);
@@ -53,7 +53,7 @@ public sealed class WindowCloseTests
     }
 
     [AvaloniaTest]
-    public void Close_WithUnsavedChanges_Save_WritesTheCatalogThenCloses()
+    public void CloseWithUnsavedChanges_SaveWritesTheCatalogThenCloses()
     {
         using var window = ReviewWindowHarness.Open(CatalogBuilder.WithEntries(["es"], "a"));
         window.Translation("es").Text = "Hola";

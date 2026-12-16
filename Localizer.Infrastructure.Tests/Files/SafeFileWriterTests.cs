@@ -17,7 +17,7 @@ public sealed class SafeFileWriterTests
     }
 
     [Test]
-    public async Task WriteTextAsync_WhenCancelled_KeepsTheOldFileAndLeavesNoTemporaryFile()
+    public async Task WriteTextAsyncWhenCancelled_KeepsTheOldFileAndLeavesNoTemporaryFile()
     {
         var path = Path.Combine(TempDirectory.Create("localizer-tests"), "out.json");
         await File.WriteAllTextAsync(path, "old");

@@ -38,7 +38,7 @@ public sealed class WindowShortcutTests
     }
 
     [AvaloniaTest]
-    public void CtrlS_OnACleanCatalog_DoesNotTouchTheFile()
+    public void CtrlSOnACleanCatalog_DoesNotTouchTheFile()
     {
         using var window = ReviewWindowHarness.Open(CatalogBuilder.WithEntries(["es"], "a"));
         var before = File.GetLastWriteTimeUtc(window.CatalogPath);

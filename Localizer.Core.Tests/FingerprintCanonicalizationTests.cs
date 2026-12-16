@@ -42,6 +42,22 @@ public sealed class FingerprintCanonicalizationTests
     }
 
     [Test]
+    public void BuildCanonicalInput_TreatsOneTrailingNewlineAsEqualInSourceAndNotes()
+    {
+        Assert.That(Canonical("Start\n", notes: "Note\n"), Is.EqualTo(Canonical("Start", notes: "Note")));
+        Assert.That(Canonical("Start\n\n"), Is.Not.EqualTo(Canonical("Start\n")));
+    }
+
+    [Test]
+    public void BuildCanonicalInput_KeepsTrailingNewlinesOfContextValues()
+    {
+        var plain = Canonical("Start", context: new Dictionary<string, string> { ["a"] = "1" });
+        var withNewline = Canonical("Start", context: new Dictionary<string, string> { ["a"] = "1\n" });
+
+        Assert.That(withNewline, Is.Not.EqualTo(plain));
+    }
+
+    [Test]
     public void BuildCanonicalInput_IgnoresContextInsertionOrder()
     {
         var first = Canonical(

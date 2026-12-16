@@ -10,7 +10,7 @@ namespace Localizer.Desktop.Tests;
 public sealed class WindowBindingTests
 {
     [AvaloniaTest]
-    public void EveryMenuItemIsBoundToACommand()
+    public void Menu_EveryItemIsBoundToACommand()
     {
         using var window = ReviewWindowHarness.Open(CatalogBuilder.WithEntries(["es"], "a"));
 
@@ -24,7 +24,7 @@ public sealed class WindowBindingTests
     }
 
     [AvaloniaTest]
-    public void MenuBarOffersTheExpectedMenus()
+    public void Menu_OffersTheExpectedMenus()
     {
         using var window = ReviewWindowHarness.Open(CatalogBuilder.WithEntries(["es"], "a"));
 
@@ -39,7 +39,7 @@ public sealed class WindowBindingTests
     }
 
     [AvaloniaTest]
-    public void SaveButtonAndMenuItemFollowCanSave()
+    public void SaveButtonAndMenuItem_FollowCanSave()
     {
         using var window = ReviewWindowHarness.Open(CatalogBuilder.WithEntries(["es"], "a"));
         var button = ToolbarButton(window, "Save");

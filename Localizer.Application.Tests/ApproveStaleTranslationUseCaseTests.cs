@@ -11,7 +11,7 @@ public sealed class ApproveStaleTranslationUseCaseTests
     private readonly ApproveStaleTranslationUseCase _useCase = new();
 
     [Test]
-    public void ApprovesUnchangedTextAgainstTheCurrentSource()
+    public void Execute_ApprovesUnchangedTextAgainstTheCurrentSource()
     {
         var catalog = CreateCatalog("Start", "Empezar", "Start game");
 
@@ -36,7 +36,7 @@ public sealed class ApproveStaleTranslationUseCaseTests
     }
 
     [Test]
-    public void RejectsATranslationThatIsNotStale()
+    public void Execute_RejectsATranslationThatIsNotStale()
     {
         var catalog = CreateCatalog("Start", "Empezar", "Start");
 
@@ -57,21 +57,9 @@ public sealed class ApproveStaleTranslationUseCaseTests
 
     private static Catalog CreateCatalog(string source, string translation, string laterSource)
     {
-        var catalog = new CreateCatalogUseCase().Execute(new CreateCatalogRequest
-        {
-            CatalogId = "catalog",
-            SourceLocale = "en",
-            RequiredLocales = ["es"],
-            DefaultSyntaxProfile = MessageSyntaxProfile.Composite
-        }).Value!;
-        var added = new AddCatalogEntryUseCase().Execute(
-            catalog,
-            new AddCatalogEntryRequest { Key = "a", SourceText = source });
-        Assert.That(added.Succeeded, Is.True, added.ErrorMessage);
-        var drafted = new SetTranslationDraftUseCase().Execute(
-            catalog,
-            new SetTranslationDraftRequest { Key = "a", Locale = "es", Text = translation });
-        Assert.That(drafted.Succeeded, Is.True, drafted.ErrorMessage);
+        var catalog = TestCatalogs.Create(syntax: MessageSyntaxProfile.Composite);
+        TestCatalogs.AddEntry(catalog, "a", source);
+        TestCatalogs.SetDraft(catalog, "a", translation);
 
         var entry = catalog.Entries[EntryKey.Create("a")];
         catalog.ReplaceEntry(entry with { SourceText = laterSource });

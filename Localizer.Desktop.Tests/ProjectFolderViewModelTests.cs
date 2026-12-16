@@ -71,7 +71,7 @@ public sealed class ProjectFolderViewModelTests
     }
 
     [Test]
-    public void EditingImport_WhileMirroring_UpdatesExport()
+    public void EditingImportWhileMirroring_UpdatesExport()
     {
         var model = new ProjectFolderViewModel("folder", ["UI.csv"], null, null);
 
@@ -81,7 +81,7 @@ public sealed class ProjectFolderViewModelTests
     }
 
     [Test]
-    public void EditingImport_WithoutMirroring_LeavesExportAlone()
+    public void EditingImportWithoutMirroring_LeavesExportAlone()
     {
         var model = new ProjectFolderViewModel("folder", ["UI.csv"], "UI.csv", "Out.csv");
 
